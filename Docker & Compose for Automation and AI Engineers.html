@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker &amp; Compose for Automation and AI Engineers</title>
+<style>
+:root{
+  --bg:#0f1318;--panel:#171c23;--panel2:#1e252e;--line:#2a323d;--text:#e6eaf0;--mute:#9aa6b5;
+  --accent:#4da3ff;--accent2:#2f7fd6;--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f5b84a;--code:#0b0f14;
+  --kw:#ff9e64;--str:#9ece6a;--cmt:#6b7788;--num:#bb9af7;
+}
+@media (prefers-color-scheme: light){
+:root{--bg:#f6f7f9;--panel:#fff;--panel2:#eef1f5;--line:#d9dee6;--text:#18202a;--mute:#5d6b7c;
+  --accent:#0b6fd6;--accent2:#095bb0;--ok:#12a066;--bad:#d93f3f;--warn:#b7791f;--code:#f0f3f7;
+  --kw:#c2410c;--str:#3f7d1c;--cmt:#7c8794;--num:#7c3aed;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent)}
+code,pre,textarea{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{background:var(--panel2);padding:.1em .35em;border-radius:4px;font-size:.88em}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.05rem;margin:0 0 4px}
+nav .sub{color:var(--mute);font-size:.82rem;margin-bottom:12px}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.navitem{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--text);text-decoration:none;font-size:.92rem}
+.navitem:hover{background:var(--panel2)}
+.navitem.active{background:var(--panel2);outline:1px solid var(--accent)}
+.navitem .n{width:24px;height:24px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:.75rem;flex:none}
+.navitem.done .n{background:var(--ok);color:#06210f;border-color:var(--ok)}
+.navgroup{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 10px 4px}
+main{padding:28px clamp(16px,4vw,48px) 80px;max-width:940px;width:100%}
+h2{font-size:1.7rem;margin:0 0 6px}
+h3{margin:28px 0 8px;font-size:1.15rem}
+.lead{color:var(--mute);margin-top:0}
+.tag{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);margin-right:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0}
+.card.lab{border-color:var(--accent)}
+.card.quiz{border-color:var(--warn)}
+.card.chk{border-color:var(--ok)}
+.card h3:first-child{margin-top:0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;font-size:.85rem;line-height:1.5;margin:10px 0;position:relative}
+pre .k{color:var(--kw);font-weight:600}pre .s{color:var(--str)}pre .c{color:var(--cmt)}pre .v{color:var(--num)}
+.copy{position:absolute;top:6px;right:6px;font-size:.7rem;padding:2px 8px;background:var(--panel2);color:var(--mute);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.callout{border-left:4px solid var(--accent);background:var(--panel2);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+.callout.warn{border-color:var(--warn)}
+.callout.bad{border-color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin:10px 0}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2)}
+button.btn{background:var(--accent2);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:.9rem;cursor:pointer}
+button.btn:hover{background:var(--accent)}
+button.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.btn.ghost:hover{background:var(--panel2)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.chk input{margin-top:6px;width:18px;height:18px;accent-color:var(--ok)}
+.tabs{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+.tab{padding:5px 12px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--panel2);color:var(--mute);cursor:pointer;font-size:.82rem;font-family:ui-monospace,monospace}
+.tab.on{background:var(--code);color:var(--text)}
+textarea{width:100%;min-height:300px;background:var(--code);color:var(--text);border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:12px;font-size:.85rem;line-height:1.5;resize:vertical;tab-size:2}
+.results{margin-top:10px}
+.res{display:flex;gap:8px;padding:3px 0;font-size:.9rem}
+.res.ok{color:var(--ok)}.res.bad{color:var(--bad)}
+.q{margin:16px 0;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.q:last-of-type{border-bottom:0}
+.opt{display:block;width:100%;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;cursor:pointer;font-size:.92rem}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{border-color:var(--ok);background:rgba(62,207,142,.15)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,106,.13)}
+.exp{font-size:.88rem;color:var(--mute);margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--text);display:block}
+.mod:hover{border-color:var(--accent)}
+.mod b{display:block}.mod span{color:var(--mute);font-size:.85rem}
+.status{font-size:.75rem;margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.pill.on{background:var(--ok);color:#06210f;border-color:var(--ok)}
+.pager{display:flex;justify-content:space-between;margin-top:30px;gap:10px}
+.menu{display:none}
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr}
+  nav{position:fixed;inset:0 25% 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s;height:100vh}
+  nav.open{transform:none}
+  .menu{display:block;position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 14px}
+}
+</style>
+</head>
+<body>
+<div class="menu"><button class="btn ghost" id="menuBtn">☰ Modules</button></div>
+<div class="layout">
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+
+<script>
+/* ============ CONTENT ============ */
+const Z = s => s.replaceAll('@{','${');   // lets code samples contain ${VAR} safely
+const strip = t => t.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
+const firstIdx = (t, re) => { const m = re.exec(t); return m ? m.index : -1; };
+
+const MODS = [
+
+/* ---------------------------------------------------------------- 1 */
+{ id:'m1', group:'Foundations', title:'Containers: the mental model',
+  blurb:'Images, containers, layers, registries, and where Dockerfile and Compose fit.',
+  checkpoint:[
+    'I can explain the difference between an image and a container.',
+    'I know a container shares the host kernel (it is not a VM).',
+    'I understand why data inside a container is lost when it is removed.',
+    'I can say what Dockerfile does vs. what docker-compose.yaml does.'],
+  lab:{ goal:'Write your first Dockerfile: start from a Python 3.12 slim image and make the container print a message using <code>python -c</code>. Use the exec (JSON array) form for CMD.',
+    files:[{name:'Dockerfile', starter:'# Lab 1: your first Dockerfile\n',
+      solution:'FROM python:3.12-slim\nCMD ["python", "-c", "print(\'hello from a container\')"]\n',
+      checks:[
+        ['Starts FROM python:3.12 (or newer 3.x)', t=>/^FROM\s+python:3\.\d+/mi.test(t)],
+        ['Uses a -slim variant', t=>/^FROM\s+python:3\.\d+-slim/mi.test(t)],
+        ['Has a CMD in exec (JSON array) form', t=>/^CMD\s*\[/mi.test(t)],
+        ['CMD runs python with -c and a print(...)', t=>/^CMD\s*\[\s*"python3?"\s*,\s*"-c"\s*,\s*".*print\(.*\)"\s*\]/mi.test(t)]]}],
+    hint:'Two lines: FROM python:3.12-slim, then CMD ["python","-c","print(\'hi\')"]. Inside a double-quoted JSON string use single quotes for the Python string.'},
+  quiz:[
+    {q:'What is a container, technically?', o:['A lightweight VM with its own kernel','An isolated Linux process using namespaces and cgroups','A zip file of your source code','A Docker-only file format'], a:1, e:'Containers are processes isolated by kernel features; they share the host kernel.'},
+    {q:'You run a database container, write data, then run docker rm on it. What happens to the data?', o:['It is kept automatically','It is moved to the image','It is lost unless it was stored in a volume','It is uploaded to the registry'], a:2, e:'The writable layer dies with the container. Use volumes for persistence.'},
+    {q:'Which tool defines how to run several services together on one host?', o:['Dockerfile','docker-compose.yaml','.dockerignore','docker pull'], a:1, e:'The Dockerfile builds one image; Compose orchestrates several containers.'}]
+},
+
+/* ---------------------------------------------------------------- 2 */
+{ id:'m2', group:'Foundations', title:'Dockerfile essentials',
+  blurb:'FROM, WORKDIR, COPY, RUN, EXPOSE, CMD, and the exec vs shell form.',
+  checkpoint:[
+    'I know EXPOSE does not publish a port.',
+    'I can explain the build context and what the trailing "." means.',
+    'I use exec form for CMD and know why (PID 1 and signals).',
+    'I know a server must bind 0.0.0.0, not 127.0.0.1, inside a container.'],
+  lab:{ goal:'Containerize a FastAPI service. Requirements: pinned slim Python 3.12 base, working dir <code>/app</code>, install dependencies from <code>requirements.txt</code> without a pip cache, copy the app code, document port 8000, and start <code>uvicorn main:app</code> on all interfaces in exec form.',
+    files:[{name:'Dockerfile', starter:'# Lab 2: FastAPI service\n',
+      solution:'FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 8000\nCMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]\n',
+      checks:[
+        ['FROM python:3.12-slim (pinned slim tag)', t=>/^FROM\s+python:3\.12-slim/mi.test(t)],
+        ['WORKDIR /app', t=>/^WORKDIR\s+\/app\/?\s*$/mi.test(t)],
+        ['COPY requirements.txt', t=>/^COPY\s+requirements\.txt\s+/mi.test(t)],
+        ['RUN pip install --no-cache-dir -r requirements.txt', t=>/^RUN\s+pip install\b.*--no-cache-dir.*-r\s+requirements\.txt/mi.test(t) || /^RUN\s+pip install\b.*-r\s+requirements\.txt.*--no-cache-dir/mi.test(t)],
+        ['COPY the rest of the code', t=>/^COPY\s+\.\s+(\.|\.\/|\/app\/?)\s*$/mi.test(t)],
+        ['EXPOSE 8000', t=>/^EXPOSE\s+8000/mi.test(t)],
+        ['CMD is exec form and runs uvicorn main:app', t=>/^CMD\s*\[\s*"uvicorn"\s*,\s*"main:app"/mi.test(t)],
+        ['Binds to 0.0.0.0', t=>/"--host"\s*,\s*"0\.0\.0\.0"/.test(t) || /"--host=0\.0\.0\.0"/.test(t)]]}],
+    hint:'Order: FROM, WORKDIR, COPY requirements.txt ., RUN pip install --no-cache-dir -r requirements.txt, COPY . ., EXPOSE, CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"].'},
+  quiz:[
+    {q:'What does EXPOSE 8000 do by itself?', o:['Publishes port 8000 on the host','Opens the firewall','Documents the port the app listens on; nothing is published','Forwards 8000 to 80'], a:2, e:'Publishing needs -p 8000:8000 or Compose ports:.'},
+    {q:'Why prefer CMD ["python","app.py"] over CMD python app.py?', o:['It is faster to build','Your app becomes PID 1 and receives SIGTERM directly for graceful shutdown','It uses less memory','Shell form is deprecated'], a:1, e:'Shell form wraps your process in /bin/sh, which typically swallows signals.'},
+    {q:'Your API container is running, but curl localhost:8000 from the host fails even with -p 8000:8000. Most likely cause?', o:['The app listens on 127.0.0.1 inside the container','The image is too large','You forgot WORKDIR','python:slim blocks ports'], a:0, e:'Bind to 0.0.0.0 so traffic arriving on the container interface is accepted.'},
+    {q:'RUN vs CMD?', o:['Identical','RUN executes at build time and creates a layer; CMD is the default command at container start','RUN is for Windows','CMD executes during docker build'], a:1, e:'RUN = build time. CMD/ENTRYPOINT = run time.'}]
+},
+
+/* ---------------------------------------------------------------- 3 */
+{ id:'m3', group:'Foundations', title:'ENV, ARG, and ENTRYPOINT versus CMD',
+  blurb:'How values travel from your machine into an image and a running container, and how to design a command-line-style container.',
+  checkpoint:[
+    'I can state when ARG is visible and when ENV is visible.',
+    'I never put secrets in ARG/ENV.',
+    'I can predict the final command for any ENTRYPOINT + CMD combination.',
+    'I know PYTHONUNBUFFERED=1 matters for docker logs.'],
+  lab:{ goal:'Build a CLI-style image. Requirements: an <code>ARG PYTHON_VERSION</code> (default 3.12) <b>before</b> FROM and used in the base tag (slim variant); <code>ENV PYTHONUNBUFFERED=1</code>; <code>WORKDIR /app</code>; copy everything; <code>ENTRYPOINT ["python","main.py"]</code> with default <code>CMD ["--help"]</code>.',
+    files:[{name:'Dockerfile', starter:'# Lab 3: parameterized CLI image\n',
+      solution:Z('ARG PYTHON_VERSION=3.12\nFROM python:@{PYTHON_VERSION}-slim\nENV PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY . .\nENTRYPOINT ["python", "main.py"]\nCMD ["--help"]\n'),
+      checks:[
+        ['ARG PYTHON_VERSION with default 3.12', t=>/^ARG\s+PYTHON_VERSION=3\.12/mi.test(t)],
+        ['ARG appears before FROM', t=>{const a=firstIdx(t,/^ARG\s+PYTHON_VERSION/mi),f=firstIdx(t,/^FROM\s/mi);return a>=0&&f>=0&&a<f;}],
+        ['FROM uses the ARG in a -slim tag', t=>/^FROM\s+python:\$\{?PYTHON_VERSION\}?-slim/mi.test(t)],
+        ['ENV PYTHONUNBUFFERED=1', t=>/^ENV\s+.*PYTHONUNBUFFERED[= ]1/mi.test(t)],
+        ['ENTRYPOINT in exec form running python main.py', t=>/^ENTRYPOINT\s*\[\s*"python3?"\s*,\s*"main\.py"\s*\]/mi.test(t)],
+        ['CMD ["--help"] supplies default arguments', t=>/^CMD\s*\[\s*"--help"\s*\]/mi.test(t)]]}],
+    hint:'ARG goes on the very first line, then FROM python:${PYTHON_VERSION}-slim (type the dollar-brace yourself).'},
+  quiz:[
+    {q:'ENTRYPOINT ["python","main.py"] and CMD ["--help"]. You run: docker run img run-job --fast. What executes?', o:['python main.py --help','python main.py run-job --fast','run-job --fast','python run-job --fast'], a:1, e:'Arguments after the image name replace CMD and are appended to ENTRYPOINT.'},
+    {q:'Which value is NOT visible inside the running container?', o:['ENV LOG_LEVEL=info','A --build-arg consumed by ARG only','A -e flag value','Compose environment: entries'], a:1, e:'ARG exists only at build time (though its value can still leak via image history).'},
+    {q:'Where should a database password live?', o:['ENV in the Dockerfile','ARG in the Dockerfile','Supplied at runtime (env_file, secrets, orchestrator)','A COPY of .env into the image'], a:2, e:'Anything baked into layers can be extracted by anyone who can pull the image.'}]
+},
+
+/* ---------------------------------------------------------------- 4 */
+{ id:'m4', group:'Building well', title:'Layers, caching and .dockerignore',
+  blurb:'Why order matters: make rebuilds take seconds instead of minutes.',
+  checkpoint:[
+    'I can explain why copying requirements.txt before the source speeds up builds.',
+    'I know a cache miss invalidates all later layers.',
+    'I know why deleting a file in a later layer does not shrink the image.',
+    'I always create a .dockerignore (and exclude .env and .git).'],
+  lab:{ goal:'Fix the slow Dockerfile (dependencies reinstall on every code change) and write a <code>.dockerignore</code> that excludes <code>.git</code>, <code>.env</code>, a virtualenv (<code>.venv</code>) and <code>__pycache__</code>. Switch between the two file tabs.',
+    files:[
+     {name:'Dockerfile', starter:'FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\nCMD ["python", "app.py"]\n',
+      solution:'FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD ["python", "app.py"]\n',
+      checks:[
+        ['requirements.txt is copied on its own', t=>/^COPY\s+requirements\.txt\s+/mi.test(t)],
+        ['pip install happens after that COPY', t=>{const c=firstIdx(t,/^COPY\s+requirements\.txt/mi),r=firstIdx(t,/^RUN\s+pip install/mi);return c>=0&&r>c;}],
+        ['Source is copied after pip install (cache-friendly)', t=>{const r=firstIdx(t,/^RUN\s+pip install/mi),c=firstIdx(t,/^COPY\s+\.\s+(\.|\.\/|\/app\/?)\s*$/mi);return r>=0&&c>r;}],
+        ['pip uses --no-cache-dir', t=>/pip install[^\n]*--no-cache-dir/.test(t)]]},
+     {name:'.dockerignore', starter:'# one pattern per line\n',
+      solution:'.git\n.env\n.venv\n__pycache__/\n*.pyc\n',
+      checks:[
+        ['Ignores .git', t=>/^\.git\/?\s*$/m.test(strip(t))],
+        ['Ignores .env', t=>/^\.env\*?\s*$/m.test(strip(t))],
+        ['Ignores .venv (or venv)', t=>/^\.?venv\/?\s*$/m.test(strip(t))],
+        ['Ignores __pycache__', t=>/^(\*\*\/)?__pycache__\/?\s*$/m.test(strip(t))]]}],
+    hint:'Dockerfile order: COPY requirements.txt . -> RUN pip install ... -> COPY . .   (.dockerignore is one pattern per line.)'},
+  quiz:[
+    {q:'You edit one line in main.py. Which Dockerfile layout rebuilds fastest?', o:['COPY . . then RUN pip install','COPY requirements.txt, RUN pip install, then COPY . .','RUN pip install first, then COPY requirements.txt','Order never matters'], a:1, e:'Dependencies layer is reused until requirements.txt changes.'},
+    {q:'You RUN rm -rf a 2 GB cache in a later layer. Image size?', o:['Shrinks by 2 GB','Unchanged: the data still exists in the earlier layer','Grows by 2 GB','Docker squashes automatically'], a:1, e:'Layers are additive. Clean up inside the same RUN that created the files.'},
+    {q:'What is the best reason to keep .env in .dockerignore?', o:['Faster pip install','It stops COPY . . from baking secrets into an image layer','Docker cannot read dotfiles','It reduces CPU use'], a:1, e:'Secrets copied into layers can be extracted from the image.'}]
+},
+
+/* ---------------------------------------------------------------- 5 */
+{ id:'m5', group:'Building well', title:'Multi-stage builds, small and secure images',
+  blurb:'Ship only what you run: smaller, faster, safer.',
+  checkpoint:[
+    'I can describe what a multi-stage build removes from the final image.',
+    'I run containers as a non-root USER.',
+    'I know why -slim is usually better than alpine for Python/AI wheels.',
+    'I know secrets must use build secret mounts, never ARG/ENV.'],
+  lab:{ goal:'Write a two-stage Dockerfile: a stage named <code>builder</code> that creates a Python virtual environment (venv) at <code>/opt/venv</code> and installs requirements; a final stage that copies the venv with <code>COPY --from=builder</code>, copies the code, drops to a non-root <code>USER</code>, defines a <code>HEALTHCHECK</code>, and runs the app. The pip install must appear <b>only</b> in the builder stage.',
+    files:[{name:'Dockerfile', starter:'# Lab 5: multi-stage\n',
+      solution:Z('FROM python:3.12-slim AS builder\nRUN python -m venv /opt/venv\nENV PATH="/opt/venv/bin:$PATH"\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nFROM python:3.12-slim\nENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY --from=builder /opt/venv /opt/venv\nCOPY . .\nRUN useradd --create-home --uid 10001 appuser\nUSER appuser\nEXPOSE 8000\nHEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request as u; u.urlopen(\'http://localhost:8000/health\')"\nCMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]\n'),
+      checks:[
+        ['Two or more FROM stages', t=>(t.match(/^FROM\s/gmi)||[]).length>=2],
+        ['First stage is named "builder"', t=>/^FROM\s+\S+\s+AS\s+builder\s*$/mi.test(t)],
+        ['Builder creates a venv at /opt/venv', t=>/python3?\s+-m\s+venv\s+\/opt\/venv/.test(t)],
+        ['Final stage uses COPY --from=builder', t=>/^COPY\s+--from=builder\s+/mi.test(t)],
+        ['pip install appears only in the builder stage', t=>{const i=t.search(/^FROM\s/mi);const last=t.lastIndexOf('\nFROM ');const tail=last>=0?t.slice(last):t;return /pip install/.test(t)&&!/pip install/.test(tail);}],
+        ['Switches to a non-root USER', t=>/^USER\s+(?!root\b|0\b)\S+/mi.test(t)],
+        ['Defines a HEALTHCHECK', t=>/^HEALTHCHECK\s/mi.test(t)],
+        ['CMD in exec form', t=>/^CMD\s*\[/mi.test(t)]]}],
+    hint:'Stage 1: FROM python:3.12-slim AS builder ... RUN pip install. Stage 2: FROM python:3.12-slim, COPY --from=builder /opt/venv /opt/venv, set PATH so the venv is used, then useradd + USER.'},
+  quiz:[
+    {q:'What is the main benefit of a multi-stage build?', o:['Faster CPU','Final image excludes compilers, caches and build-only files','It enables GPUs','It removes the need for a Dockerfile'], a:1, e:'You copy only the build output into a clean runtime stage.'},
+    {q:'Why can alpine be a poor choice for Python AI workloads?', o:['It has no shell','musl libc breaks or slows many prebuilt manylinux wheels, forcing source compiles','It cannot run Python','It forbids non-root users'], a:1, e:'Prefer python:3.x-slim for numpy/torch ecosystems.'},
+    {q:'Best way to use a private package-index token during build?', o:['ARG TOKEN=...','ENV TOKEN=...','RUN --mount=type=secret','COPY token.txt /tmp/'], a:2, e:'Secret mounts exist only for that RUN step and are not stored in layers.'},
+    {q:'Why add USER appuser?', o:['Required by Docker','Limits damage if the process is compromised','Makes the image smaller','Enables healthchecks'], a:1, e:'Least privilege. Root in a container is still dangerous.'}]
+},
+
+/* ---------------------------------------------------------------- 6 */
+{ id:'m6', group:'Compose', title:'Compose fundamentals',
+  blurb:'services, build, image, ports, environment, command, and service-name DNS.',
+  checkpoint:[
+    'I can write a minimal services: block with build and image.',
+    'I know services reach each other by service name, never localhost.',
+    'I know the difference between published ports and container-to-container traffic.',
+    'I know not to add version: and to use docker compose (v2).'],
+  lab:{ goal:'Write a <code>docker-compose.yaml</code> with two services. <b>web</b>: built from the current directory, publishes <code>8000:8000</code>, sets <code>REDIS_URL</code> to <code>redis://redis:6379/0</code>, and depends on redis. <b>redis</b>: image <code>redis:7-alpine</code>. No <code>version:</code> key and no <code>localhost</code>.',
+    files:[{name:'docker-compose.yaml', starter:'# Lab 6\nservices:\n',
+      solution:'services:\n  web:\n    build: .\n    ports:\n      - "8000:8000"\n    environment:\n      REDIS_URL: redis://redis:6379/0\n    depends_on:\n      - redis\n  redis:\n    image: redis:7-alpine\n',
+      checks:[
+        ['Top-level services: key', t=>/^services:\s*$/m.test(strip(t))],
+        ['web service builds from the current directory', t=>/^\s+web:\s*\n(?:\s+.*\n)*?\s+build:\s*(\.|\{?\s*context:\s*\.)/m.test(strip(t)+'\n')],
+        ['Publishes 8000:8000', t=>/["']?8000:8000["']?/.test(strip(t))],
+        ['REDIS_URL points at the redis service (redis://redis:6379)', t=>/REDIS_URL\s*[:=]\s*["']?redis:\/\/redis:6379/.test(strip(t))],
+        ['redis service uses redis:7', t=>/image:\s*redis:7/.test(strip(t))],
+        ['web depends_on redis', t=>/depends_on:[\s\S]*redis/.test(strip(t))],
+        ['No obsolete version: key', t=>!/^version:/m.test(strip(t))],
+        ['No localhost anywhere', t=>!/localhost/.test(strip(t))]]}],
+    hint:'YAML is indentation-sensitive: two spaces per level, and list items start with "- ". The web service gets build: ., ports: - "8000:8000", environment: REDIS_URL: ...'},
+  quiz:[
+    {q:'From the web container, which Redis URL is correct in Compose?', o:['redis://localhost:6379','redis://127.0.0.1:6379','redis://redis:6379','redis://host:6379'], a:2, e:'Service name = DNS name on the Compose network.'},
+    {q:'What does docker compose down -v do that plain down does not?', o:['Verbose output','Removes named volumes (deleting persisted data)','Validates the file','Removes images'], a:1, e:'-v deletes volumes declared in the file. Use with care.'},
+    {q:'Does redis need a ports: entry for web to talk to it?', o:['Yes, always','No. Published ports are only for traffic from the host','Only on Linux','Only with depends_on'], a:1, e:'Containers on the same network reach each other on container ports directly.'}]
+},
+
+/* ---------------------------------------------------------------- 7 */
+{ id:'m7', group:'Compose', title:'Volumes, networks and healthchecks',
+  blurb:'Persist data, isolate services, and wait for real readiness.',
+  checkpoint:[
+    'I know when to use a named volume vs a bind mount vs tmpfs.',
+    'I declare named volumes in the top-level volumes: block.',
+    'I understand why plain depends_on does not wait for readiness.',
+    'I can write a healthcheck and use condition: service_healthy.'],
+  lab:{ goal:'Write a Compose file with an <b>api</b> (built locally) and a <b>db</b> (<code>postgres:16</code>). The db must persist data in a named volume <code>pgdata</code> mounted at <code>/var/lib/postgresql/data</code> and have a <code>pg_isready</code> healthcheck. The api must wait until the db is <i>healthy</i>. Put them both on a custom network named <code>backend</code>.',
+    files:[{name:'docker-compose.yaml', starter:'# Lab 7\nservices:\n',
+      solution:'services:\n  api:\n    build: .\n    environment:\n      DATABASE_URL: postgresql://postgres:example@db:5432/postgres\n    depends_on:\n      db:\n        condition: service_healthy\n    networks: [backend]\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: example\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U postgres"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n    networks: [backend]\nvolumes:\n  pgdata:\nnetworks:\n  backend:\n',
+      checks:[
+        ['db uses postgres:16', t=>/image:\s*postgres:16/.test(strip(t))],
+        ['Named volume mounted at /var/lib/postgresql/data', t=>/pgdata:\/var\/lib\/postgresql\/data/.test(strip(t))],
+        ['Top-level volumes: declares pgdata', t=>/^volumes:\s*\n\s+pgdata:/m.test(strip(t))],
+        ['Healthcheck uses pg_isready', t=>/healthcheck:[\s\S]*pg_isready/.test(strip(t))],
+        ['api depends_on db with condition: service_healthy', t=>/depends_on:\s*\n\s+db:\s*\n\s+condition:\s*service_healthy/.test(strip(t))],
+        ['Top-level networks: declares backend', t=>/^networks:\s*\n\s+backend:/m.test(strip(t))],
+        ['Both services attach to backend', t=>(strip(t).match(/networks:\s*(\[\s*backend\s*\]|\n\s+-\s*backend)/g)||[]).length>=2],
+        ['api builds locally (build:)', t=>/^\s+api:\s*\n(?:\s+.*\n)*?\s+build:/m.test(strip(t)+'\n')]]}],
+    hint:'depends_on needs the long form: depends_on:\\n  db:\\n    condition: service_healthy. Do not forget the top-level volumes: and networks: blocks.'},
+  quiz:[
+    {q:'Which mount is best for Postgres data you must keep across container re-creation?', o:['tmpfs','Named volume','Writable layer','Bind mount of /tmp'], a:1, e:'Named volumes are managed by Docker and survive docker compose down.'},
+    {q:'Plain depends_on: [db] guarantees...', o:['db is accepting connections','db container has been started (not necessarily ready)','db is healthy','db has finished migrations'], a:1, e:'Add a healthcheck and condition: service_healthy for readiness.'},
+    {q:'You need a one-shot migration to finish before the api starts. Which condition?', o:['service_started','service_healthy','service_completed_successfully','service_exited'], a:2, e:'It waits for the dependency to exit with code 0.'},
+    {q:'A config file the container should only read. Which suffix on the bind mount?', o:[':rw',':ro',':cached',':z only'], a:1, e:':ro makes it read-only, preventing accidental modification.'}]
+},
+
+/* ---------------------------------------------------------------- 8 */
+{ id:'m8', group:'Compose', title:'Configuration, secrets, profiles and overrides',
+  blurb:'Variables, the .env file, env_file, secrets, optional services, several compose files, restart policies.',
+  checkpoint:[
+    'I can distinguish the .env file (compose interpolation) from env_file (container env).',
+    'I use ${VAR:?msg} to fail fast and ${VAR:-default} for defaults.',
+    'I know how to mount a secret and use _FILE variables.',
+    'I use docker compose config to inspect the merged result.'],
+  lab:{ goal:'Refactor the insecure compose file: read the password from the environment with a required <code>@{POSTGRES_PASSWORD:?...}</code> expression (no hardcoded value), add <code>restart: unless-stopped</code> to both services, load the app config via <code>env_file: .env.app</code>, put <code>pgadmin</code> behind a profile named <code>tools</code>, and cap Docker logs (<code>max-size</code>). Hardcoded <code>example</code> passwords must go.',
+    files:[{name:'docker-compose.yaml',
+      starter:'services:\n  api:\n    build: .\n    environment:\n      DB_PASSWORD: example\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: example\n  pgadmin:\n    image: dpage/pgadmin4\n    environment:\n      PGADMIN_DEFAULT_EMAIL: admin@example.com\n      PGADMIN_DEFAULT_PASSWORD: example\n',
+      solution:Z('services:\n  api:\n    build: .\n    env_file: .env.app\n    restart: unless-stopped\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: @{POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}\n    restart: unless-stopped\n    logging:\n      driver: json-file\n      options:\n        max-size: "10m"\n        max-file: "3"\n  pgadmin:\n    image: dpage/pgadmin4\n    profiles: ["tools"]\n    environment:\n      PGADMIN_DEFAULT_EMAIL: admin@example.com\n      PGADMIN_DEFAULT_PASSWORD: @{PGADMIN_PASSWORD:?set PGADMIN_PASSWORD}\n'),
+      checks:[
+        ['Postgres password comes from ${POSTGRES_PASSWORD:?...}', t=>/POSTGRES_PASSWORD\s*[:=]\s*\$\{POSTGRES_PASSWORD:\?/.test(strip(t))],
+        ['No hardcoded "example" passwords remain', t=>!/PASSWORD\s*[:=]\s*["']?example\b/i.test(strip(t))],
+        ['api loads env_file: .env.app', t=>/env_file:\s*(\.env\.app|\[?\s*-?\s*\.env\.app)/.test(strip(t))],
+        ['restart: unless-stopped on at least two services', t=>(strip(t).match(/restart:\s*unless-stopped/g)||[]).length>=2],
+        ['pgadmin is in the "tools" profile', t=>/profiles:\s*(\[\s*["']?tools["']?\s*\]|\n\s*-\s*["']?tools)/.test(strip(t))],
+        ['Log rotation configured (max-size)', t=>/max-size/.test(strip(t))]]}],
+    hint:'Type the interpolation yourself: POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?message}. Profiles take a list: profiles: ["tools"].'},
+  quiz:[
+    {q:'What is the .env file in the project root used for by default?', o:['Injected into every container automatically','Interpolating variables inside the compose file','Storing Docker credentials','Defining profiles'], a:1, e:'Container environment comes from environment: or env_file:.'},
+    {q:'Which expression stops docker compose up with an error if the variable is missing?', o:['${VAR:-x}','${VAR:?message}','${VAR}','$$VAR'], a:1, e:':? makes the variable required.'},
+    {q:'Where does a Compose file-based secret appear inside the container?', o:['/etc/secrets','/run/secrets/<name>','As an env var','/root/.secret'], a:1, e:'Secrets are mounted as read-only files under /run/secrets.'},
+    {q:'Best command to see exactly what Compose will run after merging files and substituting variables?', o:['docker compose ps','docker compose config','docker compose top','docker compose events'], a:1, e:'config renders the final model.'}]
+},
+
+/* ---------------------------------------------------------------- 9 */
+{ id:'m9', group:'Applied', title:'Automation engineer: n8n + Postgres + workers',
+  blurb:'Production-style workflow-automation stack with persistence, queues and webhooks.',
+  checkpoint:[
+    'I know why n8n needs persistent volumes and a stable encryption key.',
+    'I bind ports to 127.0.0.1 when a reverse proxy fronts the service.',
+    'I can run one image as several roles using different command: values.',
+    'I know how to back up Postgres from a running Compose stack.'],
+  lab:{ goal:'Write a compose file for n8n backed by Postgres. n8n image <code>docker.n8n.io/n8nio/n8n</code>, port <code>5678</code> published <b>only on 127.0.0.1</b>, <code>DB_TYPE=postgresdb</code> with host <code>postgres</code>, a required <code>N8N_ENCRYPTION_KEY</code> via interpolation, <code>WEBHOOK_URL</code>, a named volume <code>n8n_data</code> at <code>/home/node/.n8n</code>, restart policy on both, and Postgres healthcheck with n8n waiting on it.',
+    files:[{name:'docker-compose.yaml', starter:'# Lab 9: n8n stack\nservices:\n',
+      solution:Z('services:\n  postgres:\n    image: postgres:16\n    restart: unless-stopped\n    environment:\n      POSTGRES_USER: n8n\n      POSTGRES_PASSWORD: @{POSTGRES_PASSWORD:?required}\n      POSTGRES_DB: n8n\n    volumes:\n      - pg_data:/var/lib/postgresql/data\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]\n      interval: 5s\n      retries: 10\n  n8n:\n    image: docker.n8n.io/n8nio/n8n:latest\n    restart: unless-stopped\n    ports:\n      - "127.0.0.1:5678:5678"\n    environment:\n      DB_TYPE: postgresdb\n      DB_POSTGRESDB_HOST: postgres\n      DB_POSTGRESDB_DATABASE: n8n\n      DB_POSTGRESDB_USER: n8n\n      DB_POSTGRESDB_PASSWORD: @{POSTGRES_PASSWORD}\n      N8N_ENCRYPTION_KEY: @{N8N_ENCRYPTION_KEY:?required}\n      WEBHOOK_URL: https://automation.example.com/\n    volumes:\n      - n8n_data:/home/node/.n8n\n    depends_on:\n      postgres:\n        condition: service_healthy\nvolumes:\n  pg_data:\n  n8n_data:\n'),
+      checks:[
+        ['n8n image is docker.n8n.io/n8nio/n8n (or n8nio/n8n)', t=>/image:\s*(docker\.n8n\.io\/)?n8nio\/n8n/.test(strip(t))],
+        ['Port 5678 is bound to 127.0.0.1 only', t=>/127\.0\.0\.1:5678:5678/.test(strip(t))],
+        ['DB_TYPE is postgresdb', t=>/DB_TYPE\s*[:=]\s*["']?postgresdb/.test(strip(t))],
+        ['DB host is the service name "postgres"', t=>/DB_POSTGRESDB_HOST\s*[:=]\s*["']?postgres\b/.test(strip(t))],
+        ['N8N_ENCRYPTION_KEY is required via ${...:?...}', t=>/N8N_ENCRYPTION_KEY\s*[:=]\s*["']?\$\{N8N_ENCRYPTION_KEY:\?/.test(strip(t))],
+        ['WEBHOOK_URL is set', t=>/WEBHOOK_URL\s*[:=]/.test(strip(t))],
+        ['n8n_data volume mounted at /home/node/.n8n and declared', t=>/n8n_data:\/home\/node\/\.n8n/.test(strip(t)) && /^volumes:[\s\S]*\n\s+n8n_data:/m.test(strip(t))],
+        ['Postgres healthcheck + n8n depends_on service_healthy', t=>/pg_isready/.test(strip(t)) && /condition:\s*service_healthy/.test(strip(t))],
+        ['restart policy on at least two services', t=>(strip(t).match(/restart:\s*(unless-stopped|always|on-failure)/g)||[]).length>=2]]}],
+    hint:'Mount n8n_data:/home/node/.n8n and declare both pg_data and n8n_data under the top-level volumes:. Required variable syntax: ${N8N_ENCRYPTION_KEY:?required}.'},
+  quiz:[
+    {q:'Why is N8N_ENCRYPTION_KEY critical to keep stable?', o:['It sets the UI theme','Stored credentials are encrypted with it; changing/losing it makes them unreadable','It enables queue mode','It is the DB password'], a:1, e:'Persist it in your secrets store and back it up.'},
+    {q:'ports: ["127.0.0.1:5678:5678"] means...', o:['Only reachable from the Docker host itself (e.g. via a local reverse proxy)','Reachable by everyone on the LAN','Container binds localhost internally','Port is closed'], a:0, e:'The host-side bind address is 127.0.0.1, so the world cannot connect directly.'},
+    {q:'You want 3 parallel queue workers from one compose service called worker.', o:['docker compose up -d --scale worker=3','Copy the service three times by hand only','Set replicas in docker run','Impossible in Compose'], a:0, e:'--scale works if the service has no fixed container_name and no conflicting published host port.'},
+    {q:'Why set stop_grace_period for a job worker?', o:['It speeds up shutdown','It gives in-flight jobs time to finish after SIGTERM before SIGKILL','It sets a timezone','It enables restarts'], a:1, e:'Default is 10 seconds, often too short for real work.'}]
+},
+
+/* ---------------------------------------------------------------- 10 */
+{ id:'m10', group:'Applied', title:'AI engineer: API, vector database and local model',
+  blurb:'Model servers, GPUs, the Qdrant vector database, caching model weights, and tuning Python images.',
+  checkpoint:[
+    'I keep model weights in volumes, not image layers.',
+    'I know what the NVIDIA Container Toolkit is for and how Compose requests a GPU.',
+    'I know why shm_size matters for PyTorch/vLLM.',
+    'I do not publish vector DBs or model servers to the whole network.'],
+  lab:{ goal:'Write a RAG stack. <b>api</b>: built locally, env <code>QDRANT_URL=http://qdrant:6333</code> and <code>OLLAMA_HOST=http://ollama:11434</code>, depends on both. <b>qdrant</b>: image <code>qdrant/qdrant</code>, volume <code>qdrant_storage:/qdrant/storage</code>. <b>ollama</b>: image <code>ollama/ollama</code>, volume <code>ollama:/root/.ollama</code>, an NVIDIA GPU reservation with <code>capabilities: [gpu]</code>, and <b>no public port</b> (do not publish 11434 to all interfaces). Declare the volumes.',
+    files:[{name:'docker-compose.yaml', starter:'# Lab 10: RAG stack\nservices:\n',
+      solution:'services:\n  api:\n    build: .\n    ports:\n      - "8000:8000"\n    environment:\n      QDRANT_URL: http://qdrant:6333\n      OLLAMA_HOST: http://ollama:11434\n    depends_on:\n      - qdrant\n      - ollama\n  qdrant:\n    image: qdrant/qdrant:latest\n    volumes:\n      - qdrant_storage:/qdrant/storage\n  ollama:\n    image: ollama/ollama:latest\n    volumes:\n      - ollama:/root/.ollama\n    deploy:\n      resources:\n        reservations:\n          devices:\n            - driver: nvidia\n              count: all\n              capabilities: [gpu]\nvolumes:\n  qdrant_storage:\n  ollama:\n',
+      checks:[
+        ['api builds locally and depends on qdrant and ollama', t=>{const s=strip(t);return /^\s+api:\s*\n(?:\s+.*\n)*?\s+build:/m.test(s+'\n') && /depends_on:[\s\S]*qdrant[\s\S]*ollama|depends_on:[\s\S]*ollama[\s\S]*qdrant/.test(s);}],
+        ['QDRANT_URL uses the service name', t=>/QDRANT_URL\s*[:=]\s*["']?http:\/\/qdrant:6333/.test(strip(t))],
+        ['OLLAMA_HOST uses the service name', t=>/OLLAMA_HOST\s*[:=]\s*["']?http:\/\/ollama:11434/.test(strip(t))],
+        ['qdrant image + storage volume', t=>/image:\s*qdrant\/qdrant/.test(strip(t)) && /qdrant_storage:\/qdrant\/storage/.test(strip(t))],
+        ['ollama image + model volume at /root/.ollama', t=>/image:\s*ollama\/ollama/.test(strip(t)) && /ollama:\/root\/\.ollama/.test(strip(t))],
+        ['GPU reservation: driver nvidia + capabilities [gpu]', t=>/driver:\s*nvidia/.test(strip(t)) && /capabilities:\s*\[\s*gpu\s*\]/.test(strip(t))],
+        ['Ollama is not published on all interfaces', t=>!/["']?(0\.0\.0\.0:)?11434:11434/.test(strip(t).replace(/127\.0\.0\.1:11434:11434/g,''))],
+        ['Top-level volumes declare qdrant_storage and ollama', t=>/^volumes:[\s\S]*\n\s+qdrant_storage:[\s\S]*\n\s+ollama:|^volumes:[\s\S]*\n\s+ollama:[\s\S]*\n\s+qdrant_storage:/m.test(strip(t))]]}],
+    hint:'GPU block lives under ollama: deploy: resources: reservations: devices: - driver: nvidia, count: all, capabilities: [gpu]. Just omit ports: on ollama and qdrant.'},
+  quiz:[
+    {q:'Where should multi-GB model weights live?', o:['COPY into the image','In a named volume (or downloaded on first start) with cache env vars pointing to it','In ENV','Inside .dockerignore'], a:1, e:'Keeps images small, cacheable and fast to push/pull.'},
+    {q:'What must be installed on the host for GPU containers on Linux?', o:['Docker Compose v1','NVIDIA driver + NVIDIA Container Toolkit','CUDA inside every container image only','Kubernetes'], a:1, e:'The toolkit exposes the host driver into containers.'},
+    {q:'PyTorch DataLoader crashes with "bus error" / shared memory errors in a container. Likely fix?', o:['Use alpine','Increase shm_size (e.g. 2gb) or use ipc: host','Remove EXPOSE','Add ENTRYPOINT'], a:1, e:'Docker defaults /dev/shm to 64 MB.'},
+    {q:'Why shouldn\'t you publish Qdrant/Ollama ports to 0.0.0.0?', o:['They stop working','They are unauthenticated by default, so anyone on the network can use or read them','Docker forbids it','It breaks service DNS'], a:1, e:'Keep them on the internal network; the API is the only public surface.'}]
+},
+
+/* ---------------------------------------------------------------- 11 */
+{ id:'m11', group:'Operate', title:'Debugging, troubleshooting and production habits',
+  blurb:'A repeatable triage method, the commands you need, and what to change before production.',
+  checkpoint:[
+    'I can run the 5-question triage without guessing.',
+    'I know what exit codes 137 and 127 usually mean.',
+    'I can read docker compose config output to find interpolation mistakes.',
+    'I can list at least five production-hardening settings.'],
+  lab:{ goal:'<b>Debug this broken stack.</b> It has 5 bugs: (1) obsolete <code>version:</code> key, (2) app points at <code>localhost</code> for the DB, (3) api starts before the DB is ready, (4) DB data is not persisted, (5) no restart policy / healthcheck. Fix them all so the checks pass.',
+    files:[{name:'docker-compose.yaml',
+      starter:'version: "3.9"\nservices:\n  api:\n    build: .\n    ports:\n      - "8000:8000"\n    environment:\n      DATABASE_URL: postgresql://app:secret@localhost:5432/app\n    depends_on:\n      - db\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_PASSWORD: secret\n      POSTGRES_DB: app\n',
+      solution:'services:\n  api:\n    build: .\n    ports:\n      - "8000:8000"\n    environment:\n      DATABASE_URL: postgresql://app:secret@db:5432/app\n    depends_on:\n      db:\n        condition: service_healthy\n    restart: unless-stopped\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_PASSWORD: secret\n      POSTGRES_DB: app\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U app -d app"]\n      interval: 5s\n      retries: 10\n    restart: unless-stopped\nvolumes:\n  pgdata:\n',
+      checks:[
+        ['Bug 1: no obsolete version: key', t=>!/^version:/m.test(strip(t))],
+        ['Bug 2: DATABASE_URL host is db, not localhost', t=>/DATABASE_URL[^\n]*@db:5432/.test(strip(t)) && !/localhost/.test(strip(t))],
+        ['Bug 3: api waits for db with condition: service_healthy', t=>/condition:\s*service_healthy/.test(strip(t))],
+        ['Bug 3b: db has a pg_isready healthcheck', t=>/healthcheck:[\s\S]*pg_isready/.test(strip(t))],
+        ['Bug 4: db uses a named volume (declared at top level)', t=>/pgdata:\/var\/lib\/postgresql\/data|[a-z_]+:\/var\/lib\/postgresql\/data/.test(strip(t)) && /^volumes:\s*\n\s+\w+:/m.test(strip(t))],
+        ['Bug 5: restart policy on both services', t=>(strip(t).match(/restart:\s*(unless-stopped|always|on-failure)/g)||[]).length>=2]]}],
+    hint:'Replace depends_on with the long form and give db a healthcheck. Add volumes: - pgdata:/var/lib/postgresql/data and a top-level volumes: pgdata:.'},
+  quiz:[
+    {q:'A container exits with code 137. First thing to check?', o:['A typo in YAML','Whether it was OOM-killed (docker inspect .State.OOMKilled) or SIGKILLed after a stop timeout','DNS','The EXPOSE line'], a:0+1-0, e:'137 = 128 + 9 (SIGKILL), commonly the OOM killer.'},
+    {q:'Your container crashes at boot, so you can\'t docker exec into it. How do you get a shell in the same image?', o:['Impossible','docker compose run --rm --entrypoint sh svc','docker compose down -v','Edit the running container file'], a:1, e:'run starts a fresh container with a different entrypoint.'},
+    {q:'Which is the best sign you need Kubernetes (or a managed platform) rather than Compose?', o:['You have more than 2 services','You need multi-node scheduling, autoscaling and self-healing across machines','You use volumes','You use healthchecks'], a:1, e:'Compose targets a single host; it is perfectly fine for many production workloads there.'}]
+},
+
+/* ---------------------------------------------------------------- 12 */
+{ id:'m12', group:'Capstone', title:'Capstone: production-grade AI + automation stack',
+  blurb:'Combine everything: Dockerfile + compose for api, worker, Postgres, Redis, Qdrant.',
+  checkpoint:[
+    'I designed the Dockerfile before the compose file.',
+    'I can explain every setting I used and what breaks without it.',
+    'I could add a GPU model server to this stack with a few lines.',
+    'I could explain this stack to a teammate using the architecture diagram.'],
+  lab:{ goal:'Write the Dockerfile <b>and</b> docker-compose.yaml for the capstone stack described in the lesson. Use the two tabs.',
+    files:[
+     {name:'Dockerfile', starter:'# Capstone Dockerfile\n',
+      solution:Z('FROM python:3.12-slim AS builder\nRUN python -m venv /opt/venv\nENV PATH="/opt/venv/bin:$PATH"\nCOPY requirements.txt .\nRUN --mount=type=cache,target=/root/.cache/pip \\\n    pip install -r requirements.txt\n\nFROM python:3.12-slim\nENV PATH="/opt/venv/bin:$PATH" \\\n    PYTHONUNBUFFERED=1 \\\n    PYTHONDONTWRITEBYTECODE=1\nWORKDIR /app\nCOPY --from=builder /opt/venv /opt/venv\nCOPY . .\nRUN useradd --create-home --uid 10001 appuser\nUSER appuser\nEXPOSE 8000\nHEALTHCHECK --interval=30s --timeout=3s --retries=3 \\\n  CMD python -c "import urllib.request as u; u.urlopen(\'http://localhost:8000/health\')"\nCMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]\n'),
+      checks:[
+        ['Multi-stage with a stage named builder', t=>(t.match(/^FROM\s/gmi)||[]).length>=2 && /^FROM\s+\S+\s+AS\s+builder/mi.test(t)],
+        ['Cache-friendly: requirements copied before pip install, source after', t=>{const a=firstIdx(t,/^COPY\s+requirements\.txt/mi),b=firstIdx(t,/pip install/i),c=firstIdx(t,/^COPY\s+\.\s+(\.|\.\/|\/app\/?)\s*$/mi);return a>=0&&b>a&&c>b;}],
+        ['Runtime stage copies from builder', t=>/^COPY\s+--from=builder/mi.test(t)],
+        ['Non-root USER', t=>/^USER\s+(?!root\b|0\b)\S+/mi.test(t)],
+        ['HEALTHCHECK present', t=>/^HEALTHCHECK\s/mi.test(t)],
+        ['PYTHONUNBUFFERED=1', t=>/PYTHONUNBUFFERED[= ]1/.test(t)],
+        ['Exec-form CMD starting a server on 0.0.0.0', t=>/^CMD\s*\[/mi.test(t) && /0\.0\.0\.0/.test(t)]]},
+     {name:'docker-compose.yaml', starter:'# Capstone compose\nservices:\n',
+      solution:Z('x-app: &app\n  build: .\n  env_file: .env\n  restart: unless-stopped\n  depends_on:\n    postgres:\n      condition: service_healthy\n    redis:\n      condition: service_healthy\n    qdrant:\n      condition: service_started\n\nservices:\n  api:\n    <<: *app\n    ports:\n      - "127.0.0.1:8000:8000"\n  worker:\n    <<: *app\n    command: ["python", "-m", "app.worker"]\n    stop_grace_period: 60s\n  postgres:\n    image: postgres:16\n    restart: unless-stopped\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_DB: app\n      POSTGRES_PASSWORD: @{POSTGRES_PASSWORD:?set in .env}\n    volumes:\n      - pg_data:/var/lib/postgresql/data\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -U app -d app"]\n      interval: 5s\n      retries: 10\n  redis:\n    image: redis:7-alpine\n    restart: unless-stopped\n    healthcheck:\n      test: ["CMD", "redis-cli", "ping"]\n      interval: 5s\n      retries: 10\n  qdrant:\n    image: qdrant/qdrant:latest\n    restart: unless-stopped\n    volumes:\n      - qdrant_storage:/qdrant/storage\n  adminer:\n    image: adminer\n    profiles: ["tools"]\n    ports:\n      - "127.0.0.1:8080:8080"\nvolumes:\n  pg_data:\n  qdrant_storage:\n'),
+      checks:[
+        ['All five services exist (api, worker, postgres, redis, qdrant)', t=>{const s=strip(t);return ['api','worker','postgres','redis','qdrant'].every(n=>new RegExp('^\\s{2}'+n+':','m').test(s));}],
+        ['api and worker are built from the local Dockerfile (build: possibly via anchor)', t=>/build:\s*(\.|\{?\s*context:)/.test(strip(t))],
+        ['worker overrides command in exec (list) form', t=>/command:\s*\[/.test(strip(t))],
+        ['postgres and redis have healthchecks', t=>/pg_isready/.test(strip(t)) && /redis-cli/.test(strip(t))],
+        ['Dependents wait with condition: service_healthy', t=>(strip(t).match(/condition:\s*service_healthy/g)||[]).length>=2],
+        ['No hardcoded passwords (uses ${...:?...} or env_file)', t=>{const s=strip(t);return !/PASSWORD\s*[:=]\s*["']?(?!\$\{)[A-Za-z0-9_-]{3,}/i.test(s) && (/\$\{POSTGRES_PASSWORD:\?/.test(s)||/env_file:/.test(s));}],
+        ['env_file or required interpolation is used', t=>/env_file:/.test(strip(t)) && /\$\{[A-Z_]+:\?/.test(strip(t))],
+        ['Named volumes for postgres and qdrant, declared at top level', t=>/\/var\/lib\/postgresql\/data/.test(strip(t)) && /\/qdrant\/storage/.test(strip(t)) && /^volumes:\s*\n\s+\w+:/m.test(strip(t))],
+        ['Only api publishes a port, bound to 127.0.0.1', t=>{const s=strip(t);const ports=[...s.matchAll(/-\s*["']?((?:\d{1,3}\.){3}\d{1,3}:)?\d+:\d+["']?/g)].map(m=>m[0]);return /127\.0\.0\.1:8000:8000/.test(s)&&ports.filter(p=>!/127\.0\.0\.1/.test(p)).length===0;}],
+        ['Restart policy set (3+ occurrences or via anchor)', t=>(strip(t).match(/restart:\s*(unless-stopped|always|on-failure)/g)||[]).length>=3 || (/x-[\w-]+:[\s\S]*restart:\s*unless-stopped/.test(strip(t)) && (strip(t).match(/restart:/g)||[]).length>=3) || (/<<:\s*\*\w+/.test(strip(t)) && /restart:\s*unless-stopped/.test(strip(t)) && (strip(t).match(/restart:/g)||[]).length>=2)],
+        ['worker has stop_grace_period', t=>/stop_grace_period:/.test(strip(t))],
+        ['No obsolete version: key', t=>!/^version:/m.test(strip(t))]]}],
+    hint:'Tip: define a YAML anchor (x-app: &app) holding build, env_file, restart and depends_on, then reuse it with "<<: *app" in api and worker. Only api gets ports: "127.0.0.1:8000:8000".'},
+  quiz:[
+    {q:'Why run the worker from the same image as the API with a different command?', o:['It halves CPU use','One build to test and ship; both share exactly the same code and dependencies','Docker requires it','It removes the need for Redis'], a:1, e:'Single artifact, multiple roles. Fewer version-skew bugs.'},
+    {q:'Which change makes the stack safest to expose to the internet?', o:['Publish every port','Only the reverse proxy / api edge publishes ports; DBs stay internal; non-root; secrets outside images','Use latest tags','Run as root'], a:1, e:'Minimize the attack surface and privileges.'},
+    {q:'You changed requirements.txt. Which command rebuilds and restarts only what changed?', o:['docker compose up -d --build','docker compose restart','docker compose stop','docker compose pause'], a:0, e:'up --build rebuilds changed images and recreates affected containers.'},
+    {q:'YAML anchors (x-app: &app and <<: *app) are for...', o:['Docker networking','Avoiding duplication of shared service settings','Healthchecks','Secrets'], a:1, e:'Compose supports extension fields (x-*) with anchors to DRY up config.'}]
+}
+];
+
+const EXTRA = {
+ m3:{ chk:['I can trace a value through interpolation, build arguments, ENV defaults and run-time overrides, and say which one wins.'],
+  quiz:[
+   {q:'The Dockerfile has ENV LOG_LEVEL=info, and the compose file has environment: LOG_LEVEL: debug. What does the running program see?', o:['info','debug','Both values','The container fails to start'], a:1, e:'Values set when the container starts override the default baked into the image.'},
+   {q:'You change a build argument in the compose file and run docker compose up. The image is not rebuilt. Why?', o:['Build arguments are ignored by Compose','up builds only when the image does not exist yet; add --build','Compose caches arguments permanently','ARG works only with docker run'], a:1, e:'Use docker compose up -d --build after changing build arguments or code.'},
+   {q:'An ARG is declared on the first line, before FROM. Where can you use it?', o:['Anywhere in the Dockerfile','Only on the FROM line, unless you declare it again after FROM','Only in CMD','Only at run time'], a:1, e:'Arguments declared before FROM belong to the FROM line. Redeclare the ARG inside the stage to use it there.'}]},
+ m4:{ chk:['I can explain exactly when Docker reuses a layer and when a change invalidates all the layers after it.'],
+  quiz:[
+   {q:'The COPY . . layer has a cache miss. The next two RUN instructions are textually unchanged. What happens to them?', o:['They are reused','They are rebuilt too, because a miss invalidates every later layer','They are skipped','The build fails'], a:1, e:'The cache is a stack: once one layer cannot be reused, everything after it is rebuilt.'},
+   {q:'You edit a file that is listed in .dockerignore. What happens to the cache?', o:['Everything is rebuilt','Nothing changes, because the file is never part of the build context','Only RUN layers rebuild','Only the last layer rebuilds'], a:1, e:'Ignored files are never sent to the builder, so they cannot cause a miss.'},
+   {q:'Why must apt-get update and apt-get install share one RUN instruction?', o:['It is faster to type','A cached, stale update layer could be reused and the install would then request packages that no longer exist','Docker requires it','It reduces the number of ports'], a:1, e:'Separate steps allow an old cached package list to be reused with a newer install line.'}]},
+ m5:{ chk:['I can explain what a build secret mount is for and how it differs from a Compose secret.'],
+  quiz:[
+   {q:'What does RUN --mount=type=secret solve?', o:['It makes builds faster','It lets one build step read a credential without storing it in any layer or in the image history','It encrypts the finished image','It hides the Dockerfile'], a:1, e:'The file exists only while that single step runs.'},
+   {q:'How is a build secret different from a Compose secret?', o:['They are the same thing','A build secret exists only during docker build; a Compose secret is mounted into the running container','A build secret is stored in the image','A Compose secret works only for Postgres'], a:1, e:'Build secrets serve the build; Compose secrets serve the running container.'}]},
+ m6:{ chk:['I can explain why containers on the same network need no ports: entry to reach each other.'],
+  quiz:[
+   {q:'You want to run redis-cli on your own laptop against the Redis container. What must you add?', o:['Nothing; it works already','A ports: entry such as "127.0.0.1:6379:6379" on the redis service','EXPOSE in the compose file','A second network'], a:1, e:'Traffic from the host machine needs a published port; traffic between containers does not.'}]},
+ m7:{ chk:['I can explain what a healthcheck does and what each depends_on condition waits for.'],
+  quiz:[
+   {q:'A service mounts pgdata:/var/lib/postgresql/data, but the file has no top-level volumes: block. What happens?', o:['Compose silently creates the volume','Compose reports an undefined volume error','The data goes to /tmp','Docker switches to a bind mount'], a:1, e:'Named volumes must be declared at the top level.'},
+   {q:'A healthcheck command exits with code 0. What does Docker conclude?', o:['That check passed','That the container crashed','That the image is outdated','That the port is published'], a:0, e:'Exit code 0 means success; anything else counts as a failure.'}]},
+ m8:{ chk:['I can explain what env_file, secrets, profiles and override files each do, and when to use each.'],
+  quiz:[
+   {q:'A service lists env_file: [.env.common, .env.worker], and both files set LOG_LEVEL. Which value does the service receive?', o:['The one from .env.common','The one from .env.worker, because later files win','Neither; Compose reports an error','Both'], a:1, e:'Files are read in order and later values replace earlier ones.'},
+   {q:'A service has profiles: ["tools"]. How do you start it?', o:['It starts with a plain docker compose up','docker compose --profile tools up, or name the service directly','Delete the profile line','Use --scale'], a:1, e:'Services in a profile are skipped unless the profile is switched on or the service is named.'},
+   {q:'What does POSTGRES_PASSWORD_FILE=/run/secrets/db_password mean?', o:['The password itself','The path of a file the Postgres image reads the password from','A backup file','The name of a volume'], a:1, e:'The _FILE variant holds a path, not the secret value.'}]},
+ m9:{ chk:['I can describe what an api, a worker and a scheduler each do and why they run as separate services.'],
+  quiz:[
+   {q:'Why should you run exactly one scheduler?', o:['It needs the most memory','Two schedulers would each trigger every scheduled job, so each job would run twice','Compose forbids more than one','Schedulers cannot restart'], a:1, e:'Unlike workers, a scheduler is not meant to be scaled out.'},
+   {q:'Which service should do the slow work, such as calling a language model for a minute?', o:['api','worker','scheduler','proxy'], a:1, e:'The api should answer quickly and hand slow work to workers through the queue.'}]},
+ m10:{ chk:['I can describe the two ways to request a GPU in Compose and what the host machine must have installed.'],
+  quiz:[
+   {q:'deploy.resources.reservations.devices and gpus: all are...', o:['Two ways to ask Docker for a GPU; you use one of them','Both required at once','Only for Mac computers','Tools that install the NVIDIA driver'], a:0, e:'Either way, the host still needs the driver and the NVIDIA Container Toolkit.'}]}
+};
+Object.entries(EXTRA).forEach(([id,x])=>{ const m=MODS.find(m=>m.id===id); m.checkpoint.push(...x.chk); m.quiz.push(...x.quiz); });
+
+const LESSONS = {
+
+/* ------------------------------------------------------------ 1 */
+m1: String.raw`
+<p>A <b>container</b> is an ordinary Linux process that the operating system kernel isolates from everything else. Two kernel features do the work. <i>Namespaces</i> control what the process can see (its own process list, network, and filesystem). <i>Control groups</i> (cgroups) limit how much processor time and memory it can use. A container is not a small virtual machine: it has no operating system kernel of its own and shares the host's kernel, which is why it starts in milliseconds.</p>
+<h3>Key terms</h3>
+<table>
+<tr><th>Term</th><th>What it is</th><th>Analogy</th></tr>
+<tr><td><b>Image</b></td><td>A read-only, layered snapshot of a filesystem, plus settings such as the default command, environment variables and user.</td><td>A program installer, or a class in programming</td></tr>
+<tr><td><b>Container</b></td><td>A running (or stopped) instance of an image, with a thin writable layer on top.</td><td>The running program, or an object created from a class</td></tr>
+<tr><td><b>Registry</b></td><td>A server that stores images so they can be pulled from anywhere (Docker Hub, GitHub Container Registry, Amazon ECR).</td><td>npm or PyPI, but for images</td></tr>
+<tr><td><b>Dockerfile</b></td><td>A text file of instructions that <i>builds</i> one image.</td><td>A build script</td></tr>
+<tr><td><b>Compose file</b></td><td>A YAML file that describes how <i>several</i> containers run together (networks, volumes, environment variables, ports).</td><td>The score that tells an orchestra how to play together</td></tr>
+</table>
+<h3>The two-step workflow</h3>
+<pre class="code"># Step 1: read the Dockerfile in the current directory (the "."), and produce an image
+# named myapp with the tag 1.0
+docker build -t myapp:1.0 .
+
+# Step 2: create a container from that image and start it.
+#   --rm  delete the container automatically when it stops
+#   -p    publish container port 8000 on host port 8000 (host:container)
+docker run --rm -p 8000:8000 myapp:1.0</pre>
+<p>Compose collapses many of these separate commands into one declarative file, started with <code>docker compose up</code>.</p>
+<div class="callout"><b>Why this matters for you.</b> As an automation engineer you ship workers, workflow tools such as n8n, scheduled jobs and webhook receivers, and they must behave identically on your laptop, in your continuous-integration pipeline and on a server. As an AI engineer you ship API services, vector databases, model servers and GPU workloads with carefully pinned Python and CUDA versions. Containers give both of you a reproducible environment.</div>
+<h3>Containers are ephemeral</h3>
+<p>Anything a container writes to its own filesystem disappears when the container is removed. Anything you need to keep (database files, downloaded model weights, uploaded documents) must be stored in a <b>volume</b>, which lives outside the container. Module 7 covers volumes.</p>
+<h3>Anatomy of a Dockerfile</h3>
+<pre class="code"># Lines starting with # are comments
+# FROM chooses the base image to start from
+FROM python:3.12-slim
+# CMD is the default command that runs when a container starts
+CMD ["python", "-c", "print('hello from a container')"]</pre>
+<p>A Dockerfile needs only a base image (<code>FROM</code>) to be valid. The rest of this tutorial is about making that recipe correct, fast to rebuild, small, and safe.</p>`,
+
+/* ------------------------------------------------------------ 2 */
+m2: String.raw`
+<h3>The core instructions</h3>
+<table>
+<tr><th>Instruction</th><th>Purpose</th></tr>
+<tr><td><code>FROM image:tag</code></td><td>Chooses the base image your image is built on top of. Always include a version tag (<code>python:3.12-slim</code>). The tag <code>latest</code> changes over time, so builds stop being repeatable.</td></tr>
+<tr><td><code>WORKDIR /app</code></td><td>Sets the working directory for every later instruction and for the running container. It creates the directory if it does not exist. Use it instead of <code>RUN cd /app</code>, because a <code>cd</code> inside one <code>RUN</code> does not carry over to the next instruction.</td></tr>
+<tr><td><code>COPY source destination</code></td><td>Copies files from your machine (the <i>build context</i>, explained below) into the image. Prefer <code>COPY</code> over <code>ADD</code>: <code>ADD</code> can also download URLs and unpack archives, which is rarely what you want.</td></tr>
+<tr><td><code>RUN command</code></td><td>Runs a command while the image is being <b>built</b> (for example installing packages) and saves the result as a new layer in the image.</td></tr>
+<tr><td><code>EXPOSE 8000</code></td><td>Documents which port the application listens on. It does <b>not</b> make the port reachable from outside; publishing a port is done with <code>docker run -p</code> or the Compose <code>ports:</code> key.</td></tr>
+<tr><td><code>CMD [...]</code></td><td>The default command that runs when a container <b>starts</b>. If a Dockerfile contains several, only the last one takes effect.</td></tr>
+</table>
+<h3>Build context</h3>
+<p>In <code>docker build -t app .</code> the final <code>.</code> is the <b>build context</b>: the directory whose contents are sent to the builder. <code>COPY</code> can only read files inside it. A very large context (a <code>.git</code> history, a <code>node_modules</code> folder, a 4 GB model file) makes every build slow, because all of it is sent each time. Module 4 shows how to exclude files with <code>.dockerignore</code>.</p>
+<h3>Exec form versus shell form</h3>
+<p>Every container has a first process, which Linux calls <b>PID 1</b> (process ID 1). When you run <code>docker stop</code>, Docker sends the stop signal <b>SIGTERM</b> ("please shut down") to PID 1, and waits 10 seconds by default before force-killing the container. Your program can catch SIGTERM to finish work cleanly, such as completing a job or flushing a queue.</p>
+<pre class="code"># Exec form (a JSON list): python itself is PID 1, so it receives SIGTERM directly
+CMD ["python", "app.py"]
+
+# Shell form (plain text): Docker runs /bin/sh -c "python app.py", so the shell is PID 1
+CMD python app.py</pre>
+<div class="callout warn">In shell form the shell receives SIGTERM and usually does not pass it on to your program. Your program never gets a chance to shut down cleanly and is force-killed after the timeout. <b>Use exec form for <code>CMD</code> and <code>ENTRYPOINT</code>.</b> Shell form is fine for <code>RUN</code>, where you want features such as pipes and <code>&amp;&amp;</code> (which are provided by the shell).</div>
+<h3>A complete first real Dockerfile</h3>
+<pre class="code"># Start from a small official Python image, pinned to a version
+FROM python:3.12-slim
+# All following steps, and the running container, work inside /app
+WORKDIR /app
+# Copy only the dependency list first (module 4 explains why)
+COPY requirements.txt .
+# Install the dependencies; --no-cache-dir keeps pip's download cache out of the image
+RUN pip install --no-cache-dir -r requirements.txt
+# Now copy the rest of the application code into /app
+COPY . .
+# Document that the app listens on port 8000
+EXPOSE 8000
+# Start the web server when the container starts
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]</pre>
+<p><code>--host 0.0.0.0</code> matters. A server that listens only on <code>127.0.0.1</code> (the container's own loopback address) cannot be reached from outside the container, even when the port is published. <code>0.0.0.0</code> means "listen on every network interface". This is the most common cause of "my container is running but I cannot connect".</p>`,
+
+/* ------------------------------------------------------------ 3 */
+m3: String.raw`
+<p>A containerized application gets its settings from several places, and each place applies at a different moment. Most confusion comes from mixing those moments up, so this module follows a value from your machine to the running program.</p>
+<h3>Three moments, three mechanisms</h3>
+<table>
+<tr><th>Moment</th><th>Mechanism</th><th>Who supplies the value</th><th>Visible to the running app?</th></tr>
+<tr><td>1. <b>Reading the Compose file</b></td><td>Variable interpolation: <code>@{NAME}</code> placeholders</td><td>Your shell, or a <code>.env</code> file next to the compose file</td><td>No. It only fills in the text of the compose file.</td></tr>
+<tr><td>2. <b>Building the image</b></td><td><code>ARG</code></td><td><code>docker build --build-arg NAME=value</code>, or Compose <code>build: args:</code></td><td>No. Exists only while the build runs.</td></tr>
+<tr><td>3. <b>Running the container</b></td><td><code>ENV</code> default, then overrides</td><td>The Dockerfile (default), then <code>docker run -e</code>, <code>--env-file</code>, or Compose <code>environment:</code> / <code>env_file:</code></td><td>Yes. These become the program's environment variables.</td></tr>
+</table>
+<h3>ARG: build-time values</h3>
+<p>An <code>ARG</code> is a variable that exists only while <code>docker build</code> is running. Use it for things that change how the image is built, such as which Python version to start from.</p>
+<pre class="code"># Declared before FROM, so it can be used in the FROM line itself
+ARG PYTHON_VERSION=3.12
+FROM python:@{PYTHON_VERSION}-slim
+
+# An ARG declared before FROM is NOT visible after FROM.
+# To use a value inside the build stage, declare it again (no default needed):
+ARG APP_VERSION=dev
+# ENV copies the build-time value into the image so the running app can read it
+ENV APP_VERSION=@{APP_VERSION}</pre>
+<p>Override the default when building:</p>
+<pre class="code"># Plain Docker
+docker build --build-arg PYTHON_VERSION=3.11 --build-arg APP_VERSION=1.4.2 -t myapp .</pre>
+<p>In Compose the same values go under <code>build: args:</code>.</p>
+<h3>ENV: run-time defaults</h3>
+<p><code>ENV</code> stores a default value in the image. It is available to later build steps <i>and</i> to the running container. Because it is only a default, you can replace it when the container starts, without rebuilding the image.</p>
+<pre class="code">ENV LOG_LEVEL=info \
+    PYTHONUNBUFFERED=1</pre>
+<p><code>PYTHONUNBUFFERED=1</code> makes Python write output immediately instead of holding it in a buffer. Without it, lines can show up late (or never) in <code>docker logs</code>, a common surprise for automation workers.</p>
+<h3>Following one value all the way through</h3>
+<p>This Compose file supplies a build argument and a run-time variable:</p>
+<pre class="code">services:
+  api:
+    build:
+      context: .
+      args:
+        # Step 1: @{APP_VERSION:-dev} is filled in from your shell or .env file (or "dev").
+        # Step 2: the result is passed to the Dockerfile's ARG APP_VERSION at build time.
+        APP_VERSION: @{APP_VERSION:-dev}
+    environment:
+      # Step 3: at start-up this overrides the Dockerfile's ENV LOG_LEVEL=info
+      LOG_LEVEL: debug</pre>
+<p>When the container runs, <code>LOG_LEVEL</code> is <code>debug</code>. If several places set the same variable at run time, the order of priority (highest first) is:</p>
+<ol>
+<li><code>docker compose run -e NAME=value</code> typed on the command line</li>
+<li>The Compose <code>environment:</code> key</li>
+<li>Files listed under <code>env_file:</code></li>
+<li>The <code>ENV</code> default baked into the image</li>
+</ol>
+<div class="callout warn"><b>Rebuilds are not automatic.</b> <code>docker compose up</code> builds an image only if it does not exist yet. After you change a build argument or the code, run <code>docker compose up -d --build</code>. Changing <code>environment:</code> values does <i>not</i> need a rebuild, only a recreated container, which <code>up</code> does for you.</div>
+<div class="callout bad"><b>Never put secrets in <code>ARG</code> or <code>ENV</code> inside a Dockerfile.</b> Both are recorded in the image and can be read with <code>docker history</code> and <code>docker inspect</code>. Module 5 shows how to use a secret while building, and module 8 shows how to supply one at run time.</div>
+<h3>ENTRYPOINT versus CMD</h3>
+<ul>
+<li><b>ENTRYPOINT</b> is the program the container runs. It is deliberately hard to replace (you need <code>docker run --entrypoint</code>).</li>
+<li><b>CMD</b> supplies the default <i>arguments</i> for the entrypoint. If there is no entrypoint, CMD is the whole command. Anything typed after the image name in <code>docker run</code> replaces CMD.</li>
+</ul>
+<p>Put simply: arguments you type after the image name replace CMD, and are then appended to ENTRYPOINT.</p>
+<pre class="code">ENTRYPOINT ["python", "main.py"]
+CMD ["--help"]</pre>
+<table>
+<tr><th>You run</th><th>The container executes</th></tr>
+<tr><td><code>docker run img</code></td><td><code>python main.py --help</code></td></tr>
+<tr><td><code>docker run img sync --since 1d</code></td><td><code>python main.py sync --since 1d</code></td></tr>
+</table>
+<p>This pattern makes an image behave like a command-line tool. For automation work, the same image can run <code>sync</code>, <code>report</code> or <code>backfill</code> sub-commands, chosen by whatever scheduler launches it.</p>
+<h3>Entrypoint scripts</h3>
+<p>A common technique is a small <code>entrypoint.sh</code> that performs set-up (wait for a database, run migrations) and then finishes with <code>exec "$@"</code>. The <code>exec</code> replaces the script with the real command, so the real command becomes PID 1 and receives stop signals (see module 2).</p>`,
+
+/* ------------------------------------------------------------ 4 */
+m4: String.raw`
+<p>Every <code>RUN</code>, <code>COPY</code> and <code>ADD</code> instruction produces a <b>layer</b>: a saved set of filesystem changes. Docker keeps these layers in a cache so that rebuilds can skip work.</p>
+<h3>How the cache decides what to reuse</h3>
+<p>Docker walks through your Dockerfile from top to bottom. For each instruction it asks: <i>can I reuse the layer I saved last time?</i> The answer is yes only if all of these are true:</p>
+<ol>
+<li>The instruction text is identical to last time.</li>
+<li>For <code>COPY</code> and <code>ADD</code>, the <b>contents of the files being copied</b> are identical to last time. Editing a file that is not copied by that instruction does not matter, but editing one that is copied does.</li>
+<li>Every instruction <b>above</b> it was also reused.</li>
+</ol>
+<p>The third rule is the important one. The moment one instruction cannot be reused (a "cache miss"), Docker rebuilds that instruction <i>and every instruction after it</i>, even if those later instructions have not changed. Think of the layers as a stack: changing one in the middle invalidates everything stacked above it.</p>
+<h3>The golden rule: put what changes least at the top</h3>
+<p>Suppose you edit one line in <code>main.py</code>. Compare the two layouts:</p>
+<pre class="code"># SLOW layout
+FROM python:3.12-slim
+WORKDIR /app
+# main.py is part of "." so this layer changed: cache miss
+COPY . .
+# Everything after a miss is rebuilt, so the slow install runs again
+RUN pip install -r requirements.txt
+
+# FAST layout
+FROM python:3.12-slim
+WORKDIR /app
+# requirements.txt did not change: reused
+COPY requirements.txt .
+# Same instruction, same input, nothing above changed: reused (no download)
+RUN pip install --no-cache-dir -r requirements.txt
+# Only now does the changed code get copied, and this is the only layer rebuilt
+COPY . .</pre>
+<table>
+<tr><th>Step after you edit main.py</th><th>Slow layout</th><th>Fast layout</th></tr>
+<tr><td>FROM / WORKDIR</td><td>reused</td><td>reused</td></tr>
+<tr><td>COPY requirements.txt</td><td>(not present)</td><td>reused</td></tr>
+<tr><td>RUN pip install</td><td><b>rebuilt (slow)</b></td><td>reused</td></tr>
+<tr><td>COPY . .</td><td><b>rebuilt</b></td><td><b>rebuilt (fast)</b></td></tr>
+</table>
+<p>For AI projects this saving is large: reinstalling <code>torch</code> or <code>transformers</code> after every one-line code change wastes minutes and gigabytes of downloads.</p>
+<h3>Other layer habits, explained</h3>
+<p><b>1. Clean up in the same <code>RUN</code> that created the mess.</b> A layer only records <i>changes</i>. If one layer downloads a 500 MB package index and a later layer deletes it, the file is hidden in the final filesystem but still stored in the earlier layer, so the image does not get smaller. The cleanup has to happen in the same instruction.</p>
+<pre class="code"># "\" continues the command on the next line; "&amp;&amp;" runs the next command only if the previous succeeded
+RUN apt-get update \
+ &amp;&amp; apt-get install -y --no-install-recommends curl ca-certificates \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*</pre>
+<ul>
+<li><code>apt-get update</code> downloads the list of available packages into <code>/var/lib/apt/lists/</code>.</li>
+<li><code>-y</code> answers "yes" to prompts, since nobody is there to type.</li>
+<li><code>--no-install-recommends</code> skips optional extra packages, which keeps the image smaller.</li>
+<li><code>rm -rf /var/lib/apt/lists/*</code> deletes the package list, which is no longer needed once the install is done.</li>
+</ul>
+<p><b>2. Always run <code>apt-get update</code> and <code>apt-get install</code> in the same <code>RUN</code>.</b> If <code>update</code> were its own instruction, Docker could reuse a months-old cached copy of it. A later <code>install</code> would then try to fetch package versions that no longer exist and fail with confusing "404 Not Found" errors.</p>
+<p><b>3. Use a BuildKit cache mount to keep a download cache between builds.</b> Normally pip downloads every package again whenever the install layer is rebuilt. A cache mount gives that one <code>RUN</code> a persistent folder that Docker keeps <i>outside</i> the image, so downloaded files are reused on the next build and never increase the image size. (BuildKit is Docker's current build engine and is on by default in recent versions.)</p>
+<pre class="code"># The cache folder lives outside the image. Do not add --no-cache-dir here,
+# because that would tell pip to ignore the cache we just mounted.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements.txt</pre>
+<h3>.dockerignore</h3>
+<p>A file named <code>.dockerignore</code>, placed next to the Dockerfile, lists paths to leave out of the build context. It speeds up builds, keeps secrets such as <code>.env</code> from being copied into the image by <code>COPY . .</code>, and stops irrelevant local files from causing cache misses.</p>
+<pre class="code"># Version-control history: large and not needed to run the app
+.git
+# Local secrets and settings
+.env
+# A local virtual environment and compiled Python caches
+.venv
+__pycache__/
+*.pyc
+# Dependencies that get installed inside the image instead
+node_modules
+# Large local data and model files
+data/
+models/
+.ipynb_checkpoints</pre>
+<h3>Inspect what you built</h3>
+<pre class="code"># Show each layer and its size
+docker history myapp:1.0
+# Print every build step in full, including which ones were CACHED
+docker build --progress=plain .
+# List images on this machine
+docker image ls</pre>`,
+
+/* ------------------------------------------------------------ 5 */
+m5: String.raw`
+<p>Compilers, header files and download caches are needed to <i>build</i> your dependencies but not to <i>run</i> them. A <b>multi-stage build</b> uses one stage to build, then starts a fresh, clean final stage and copies in only the results. Everything left behind in the build stage never reaches the final image.</p>
+<pre class="code"># ---------- Stage 1: build ----------
+# Start from Python 3.12 slim and name this stage "builder" so we can refer to it later
+FROM python:3.12-slim AS builder
+# Install a C compiler (needed to build some Python packages), then clean up in the same step
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends build-essential \
+ &amp;&amp; rm -rf /var/lib/apt/lists/*
+# Create an isolated Python environment in /opt/venv
+RUN python -m venv /opt/venv
+# Put that environment first on the search path so "pip" and "python" use it
+ENV PATH="/opt/venv/bin:$PATH"
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# ---------- Stage 2: runtime ----------
+# A brand-new image: nothing from stage 1 is here unless we copy it in
+FROM python:3.12-slim
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1
+WORKDIR /app
+# Copy only the finished Python environment from the builder stage (no compiler)
+COPY --from=builder /opt/venv /opt/venv
+COPY . .
+# Create an unprivileged user, then run everything after this as that user
+RUN useradd --create-home --uid 10001 appuser
+USER appuser
+EXPOSE 8000
+# Every 30 seconds run this command; exit code 0 means healthy, anything else means unhealthy.
+# Python is used because slim images do not include curl.
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+  CMD python -c "import urllib.request as u; u.urlopen('http://localhost:8000/health')" || exit 1
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]</pre>
+<h3>Hardening checklist</h3>
+<ul>
+<li><b>Run as a non-root user</b> with <code>USER</code>. If an attacker takes over your application, they get only the limited rights of that user instead of full administrator rights inside the container.</li>
+<li><b>Pin versions.</b> Use a specific tag such as <code>python:3.12-slim</code> (or an image digest, a fingerprint that never changes, for strict repeatability). Pin Python packages too, with exact versions in <code>requirements.txt</code> or a lock file.</li>
+<li><b>Choose a small base image, and prefer <code>-slim</code> to Alpine for Python.</b> Alpine is tiny but uses a different C library (musl), and many prebuilt Python packages (called "wheels", such as numpy and torch) are built for the standard one. On Alpine they either fail to install or must be compiled from source. The Debian-based <code>-slim</code> images avoid this.</li>
+<li><b>Add a <code>HEALTHCHECK</code>.</b> It lets Docker and Compose tell the difference between "the process started" and "the application is actually ready to work" (used in module 7).</li>
+<li><b>Scan images for known vulnerabilities</b> in your automated build pipeline, using a tool such as <code>docker scout cves</code> or Trivy.</li>
+</ul>
+<h3>Build secrets: using a credential while building, without leaving it in the image</h3>
+<p><b>The problem.</b> Sometimes the build itself needs a credential, for example an access token to install packages from a private package server. The obvious approaches all leave the token inside the image: an <code>ARG</code> or <code>ENV</code> is recorded in the image's history, and a <code>COPY</code>ed token file is stored in a layer even if a later step deletes it. Anyone who can pull the image can then extract your token.</p>
+<pre class="code"># WRONG: the token is permanently visible in "docker history"
+ARG PIP_TOKEN
+RUN pip install --index-url https://__token__:@{PIP_TOKEN}@pypi.example.com/simple -r requirements.txt</pre>
+<p><b>The solution.</b> A BuildKit <i>secret mount</i> temporarily makes a file from your machine available inside one <code>RUN</code> step only. The file is never written into a layer, and it is not in the image history.</p>
+<pre class="code"># 1. On your machine, put the token in a file that is NOT committed to git:   token.txt
+#
+# 2. In the Dockerfile, mount it for this one step.
+#    It appears at /run/secrets/pip_token and vanishes when the step ends.
+#    $(cat ...) reads the file's contents; the "PIP_INDEX_URL=..." prefix sets
+#    that variable for this single command only.
+RUN --mount=type=secret,id=pip_token \
+    PIP_INDEX_URL="https://__token__:$(cat /run/secrets/pip_token)@pypi.example.com/simple" \
+    pip install -r requirements.txt
+
+# 3. Supply the secret when you build:
+#    id= is the name used in the Dockerfile, src= is the file on your machine
+docker build --secret id=pip_token,src=./token.txt .</pre>
+<p>Do not confuse this with <b>Compose secrets</b> (module 8). A build secret is available only <i>during the build</i>. A Compose secret is made available to the <i>running container</i>.</p>
+<div class="callout"><b>Faster installs.</b> <code>uv</code>, from the company Astral, is a much faster replacement for <code>pip</code>. A common pattern is to copy its program into your image with <code>COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv</code> and then run <code>uv pip install --system -r requirements.txt</code>, or <code>uv sync --frozen</code> if you use a <code>uv.lock</code> file.</div>
+<h3>Build a single stage</h3>
+<pre class="code"># Stop after the stage named "builder" and tag the result
+docker build --target builder -t myapp:debug .</pre>
+<p>This is useful when you add extra stages, such as a <code>test</code> stage that installs <code>pytest</code> on top of the same base, and want to build just that stage.</p>`,
+
+/* ------------------------------------------------------------ 6 */
+m6: String.raw`
+<p>A Compose file describes a multi-container application as a set of <b>services</b>. A service is one container definition (it may run as several copies). A single command builds the images, creates the networks and volumes, and starts everything.</p>
+<pre class="code">services:
+  web:
+    # Build an image from the Dockerfile in this directory
+    build: .
+    ports:
+      # Publish container port 8000 on host port 8000 (format HOST:CONTAINER)
+      - "8000:8000"
+    environment:
+      # How "web" finds Redis: by the service name "redis", not "localhost"
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      # Start redis before web
+      - redis
+  redis:
+    # Use a ready-made image from a registry instead of building one
+    image: redis:7-alpine</pre>
+<div class="callout warn">Do not write a top-level <code>version:</code> line. It is obsolete in the current Compose Specification and modern Compose prints a warning. Also use the command <code>docker compose</code> (the current version 2, with a space), not the old separate <code>docker-compose</code> program.</div>
+<h3>Service names are network addresses</h3>
+<p>Compose creates a private network for your project and attaches every service to it. On that network each service can be reached <b>by its service name</b>. From the <code>web</code> container, Redis is at <code>redis:6379</code>, <b>not</b> <code>localhost:6379</code>, because inside a container <code>localhost</code> means <i>that same container</i>.</p>
+<h3>Why Redis does not need a <code>ports:</code> entry</h3>
+<p>Your guess is right: <code>ports:</code> is only for traffic that comes from <i>outside</i> the Compose network. There are two separate kinds of connection:</p>
+<table>
+<tr><th>Who is connecting</th><th>How</th><th>Needs <code>ports:</code>?</th></tr>
+<tr><td>Another container in the same Compose project (web to Redis)</td><td>Straight over the shared network to <code>redis:6379</code></td><td><b>No.</b> The container's own listening port is already reachable by name.</td></tr>
+<tr><td>You, from your laptop (a browser, or <code>redis-cli</code> on your machine)</td><td>Through the host machine's network</td><td><b>Yes.</b> <code>ports:</code> opens a "door" from the host into the container.</td></tr>
+</table>
+<p>That is why <code>web</code> publishes 8000 (you want to open it in a browser) but Redis does not: only <code>web</code> talks to it. Leaving a database or cache unpublished is also safer, because nothing outside the project can reach it. (This is also why <code>EXPOSE</code> in a Dockerfile is only documentation: Compose-network traffic does not depend on it.)</p>
+<h3>Keys you will use constantly</h3>
+<table>
+<tr><th>Key</th><th>Meaning</th></tr>
+<tr><td><code>image</code> / <code>build</code></td><td>Pull a ready-made image, or build one. The long form of build is <code>build: {context: ., dockerfile: Dockerfile, target: runtime, args: {PYTHON_VERSION: "3.12"}}</code>: where the files are, which Dockerfile, which stage to stop at, and build arguments.</td></tr>
+<tr><td><code>command</code></td><td>Replaces the image's <code>CMD</code>. The same exec-form advice applies (a list such as <code>["python", "worker.py"]</code>).</td></tr>
+<tr><td><code>entrypoint</code></td><td>Replaces the image's <code>ENTRYPOINT</code>.</td></tr>
+<tr><td><code>environment</code></td><td>Environment variables for the container, written as a map (<code>KEY: value</code>) or a list (<code>- KEY=value</code>).</td></tr>
+<tr><td><code>ports</code></td><td>Publish a container port on the host. Always quote them, as in <code>"8000:8000"</code>. To make a port reachable only from your own machine, add the address: <code>"127.0.0.1:8000:8000"</code>.</td></tr>
+<tr><td><code>depends_on</code></td><td>Controls start order. Module 7 explains how to wait until a service is truly ready.</td></tr>
+<tr><td><code>restart</code></td><td>What to do when the container stops: <code>no</code>, <code>always</code>, <code>on-failure</code>, or <code>unless-stopped</code> (module 8).</td></tr>
+<tr><td><code>working_dir</code>, <code>user</code></td><td>Replace the working directory or the user that the image defines.</td></tr>
+</table>
+<h3>Everyday commands</h3>
+<pre class="code"># Build images if needed, then start every service in the background (-d = detached)
+docker compose up -d --build
+# Show each service and its status
+docker compose ps
+# Follow (-f) the log output of one service
+docker compose logs -f web
+# Open a shell inside the running web container
+docker compose exec web sh
+# Start a temporary extra container for a one-off command, then remove it (--rm)
+docker compose run --rm web pytest
+# Stop and remove the containers and networks; named volumes (your data) are kept
+docker compose down
+# Same, but ALSO delete named volumes, which destroys stored data
+docker compose down -v</pre>`,
+
+/* ------------------------------------------------------------ 7 */
+m7: String.raw`
+<h3>Three kinds of storage mount</h3>
+<table>
+<tr><th>Type</th><th>How it looks</th><th>Use it for</th></tr>
+<tr><td><b>Named volume</b></td><td><code>pgdata:/var/lib/postgresql/data</code></td><td>Data you must keep: databases, model caches. Docker manages where it is stored, and it survives <code>docker compose down</code>.</td></tr>
+<tr><td><b>Bind mount</b></td><td><code>./src:/app/src</code></td><td>Sharing a file or folder from your machine into the container: editing source code live during development, or supplying a configuration file.</td></tr>
+<tr><td><b>tmpfs</b></td><td><code>tmpfs: [/tmp]</code></td><td>Temporary scratch space held in memory and never saved to disk.</td></tr>
+</table>
+<p>In a mount, the text before the first colon is the <i>source</i> (a volume name or a path on your machine) and the text after it is the <i>destination path inside the container</i>.</p>
+<pre class="code">services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: example
+    volumes:
+      # Named volume "pgdata" mounted where Postgres stores its data files
+      - pgdata:/var/lib/postgresql/data
+      # Bind mount of one file from your machine; ":ro" makes it read-only
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+# Top-level block: tells Compose to create and manage a volume called "pgdata"
+volumes:
+  pgdata:</pre>
+<h3>Why named volumes must be declared at the top level</h3>
+<p>The <code>volumes:</code> list inside a service says <i>"mount the volume called pgdata here"</i>. The <code>volumes:</code> block at the bottom, at the same level as <code>services:</code>, says <i>"a volume called pgdata exists; create and manage it"</i>. A service that mounts a name that was never declared makes Compose stop with an "undefined volume" error. Bind mounts are not declared there, because they point at a path that already exists on your machine; you can tell them apart because a bind mount source starts with <code>./</code> or <code>/</code>.</p>
+<p>Lifecycle of a named volume:</p>
+<ul>
+<li>It is created the first time you run <code>docker compose up</code>. Docker prefixes the project name, for example <code>myproject_pgdata</code>.</li>
+<li>It <b>survives</b> <code>docker compose down</code> and container re-creation, which is the point.</li>
+<li>It is deleted only by <code>docker compose down -v</code> or <code>docker volume rm</code>.</li>
+</ul>
+<h3>Read-only mounts with <code>:ro</code></h3>
+<p>A third part after another colon sets the access mode. <code>:ro</code> means <b>read-only</b>: the container can read the file but cannot change or delete it. Add it whenever a service only needs to read something (a configuration file, a SQL script, a certificate). If the program has a bug, or is compromised, it cannot damage the original file on your machine.</p>
+<h3>Networks</h3>
+<p>By default every service joins one shared network and can reach every other service. You can define your own networks to restrict that: two services can talk only if they share at least one network. In this example the public proxy can reach the API, and the API can reach the database, but the proxy cannot reach the database directly.</p>
+<pre class="code">services:
+  proxy:
+    image: nginx
+    networks:
+      - frontend
+  api:
+    build: .
+    # The api is the only service attached to both networks
+    networks:
+      - frontend
+      - backend
+  db:
+    image: postgres:16
+    networks:
+      - backend
+
+# Declare the networks, just like named volumes
+networks:
+  frontend:
+  backend:</pre>
+<h3><code>depends_on</code> does not mean "ready"</h3>
+<p>By default <code>depends_on</code> only waits for the other container to <i>start</i>. A database needs several more seconds after starting before it accepts connections, so an application that connects immediately crashes at boot. The fix has two parts: teach Docker how to <i>test</i> whether the service is ready (a <b>healthcheck</b>), then tell the dependent service to wait for a healthy result.</p>
+<h3>What a healthcheck is</h3>
+<p>A healthcheck is a command that Docker runs repeatedly <i>inside</i> the container. If the command exits with code 0, the check passed. Docker tracks three states: <b>starting</b> (no verdict yet), <b>healthy</b> (checks pass), and <b>unhealthy</b> (too many failures in a row).</p>
+<pre class="code">services:
+  db:
+    image: postgres:16
+    healthcheck:
+      # Run this command inside the container. CMD-SHELL runs the text through a shell.
+      # pg_isready exits 0 only when Postgres is accepting connections.
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      # Run the check every 5 seconds
+      interval: 5s
+      # Treat a check that takes longer than 3 seconds as failed
+      timeout: 3s
+      # Mark the container unhealthy after 10 failures in a row
+      retries: 10
+      # Optional: a grace period at start-up during which failures are not counted
+      start_period: 10s
+  api:
+    build: .
+    depends_on:
+      db:
+        # Do not start api until db reports healthy
+        condition: service_healthy</pre>
+<h3>The three <code>depends_on</code> conditions</h3>
+<table>
+<tr><th>Condition</th><th>The dependent service waits until…</th><th>Typical use</th></tr>
+<tr><td><code>service_started</code> (the default)</td><td>the other container has been started. Nothing is checked about whether it works.</td><td>Services that retry on their own, or need no waiting.</td></tr>
+<tr><td><code>service_healthy</code></td><td>the other service's healthcheck reports healthy. The other service must define a healthcheck.</td><td>Databases, caches, message queues.</td></tr>
+<tr><td><code>service_completed_successfully</code></td><td>the other container has <b>finished</b> and exited with code 0.</td><td>One-off set-up jobs, such as a database migration that must complete before the API starts.</td></tr>
+</table>
+<p>Writing a condition requires the longer form shown above (the service name, then <code>condition:</code> on its own line). The short form, <code>depends_on: [db]</code>, always means <code>service_started</code>.</p>
+<div class="callout"><b>Also build retry logic into your application.</b> A healthcheck only controls the order at start-up. In production a database can restart or become briefly unreachable at any time, and your code should retry the connection rather than crash.</div>`,
+
+/* ------------------------------------------------------------ 8 */
+m8: String.raw`
+<p>Real applications need settings that differ between your laptop and production (database addresses, API keys, which features are on), and some of those settings are secret. This module covers how Compose supplies them, and how to run different sets of services and settings in different situations.</p>
+<h3>Two different "environment file" mechanisms</h3>
+<p>These look alike and are easy to confuse, but they do different jobs.</p>
+<table>
+<tr><th></th><th>The <code>.env</code> file</th><th>The <code>env_file:</code> key</th></tr>
+<tr><td>What it does</td><td>Supplies values for <code>@{NAME}</code> placeholders <b>written inside the compose file itself</b>.</td><td>Passes variables <b>into a container</b> so the running program can read them.</td></tr>
+<tr><td>How it is used</td><td>Compose reads a file named exactly <code>.env</code> in the same directory as the compose file, automatically.</td><td>You list the file names under a service, one service at a time.</td></tr>
+<tr><td>Example question it answers</td><td>"Which image tag, or which host port, should this compose file use?"</td><td>"What database password and log level does this program receive?"</td></tr>
+</table>
+<h3>Variable interpolation inside the compose file</h3>
+<p>Interpolation means Compose replaces a <code>@{NAME}</code> placeholder with a value before it does anything else. Values come from your shell environment first, then from the <code>.env</code> file. For example, if <code>.env</code> contains the line <code>API_PORT=9000</code>:</p>
+<pre class="code"># Use the variable TAG; if it is unset or empty, use the default "latest"
+image: myapp:@{TAG:-latest}
+
+# Use POSTGRES_PASSWORD; if it is unset or empty, STOP with the message after the "?"
+POSTGRES_PASSWORD: @{POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+# API_PORT is 9000 in the .env example above, so this becomes "127.0.0.1:9000:8000"
+ports: ["127.0.0.1:@{API_PORT:-8000}:8000"]</pre>
+<table>
+<tr><th>Syntax</th><th>Meaning</th></tr>
+<tr><td><code>@{NAME}</code></td><td>Insert the value; an empty string if it is not set.</td></tr>
+<tr><td><code>@{NAME:-default}</code></td><td>Insert the value, or <code>default</code> if it is unset or empty.</td></tr>
+<tr><td><code>@{NAME:?message}</code></td><td>Insert the value, or stop with an error showing <code>message</code>. Use this for required settings so mistakes show up immediately instead of as a confusing failure later.</td></tr>
+<tr><td><code>$$</code></td><td>Write a literal dollar sign when you do not want interpolation.</td></tr>
+</table>
+<h3><code>env_file:</code> passes variables into a container</h3>
+<p>Each file listed is a plain text file that you create, containing one <code>KEY=value</code> per line. There is nothing special about the names <code>.env.common</code> and <code>.env.worker</code>; they are just two separate files that I named to show a pattern.</p>
+<pre class="code"># File 1: .env.common  (settings that every service needs)
+LOG_LEVEL=info
+TZ=America/New_York
+
+# File 2: .env.worker  (settings that only the worker needs)
+QUEUE_NAME=documents
+LOG_LEVEL=debug
+
+# docker-compose.yaml: the worker receives both files
+services:
+  worker:
+    env_file:
+      - .env.common
+      - .env.worker</pre>
+<p>Files are read in order, and a later file wins when the same name appears twice. Here the worker receives <code>LOG_LEVEL=debug</code>, because <code>.env.worker</code> comes after <code>.env.common</code>. A service that lists only <code>.env.common</code> still gets <code>info</code>. This lets you share common settings once and override just what differs.</p>
+<h3>Secrets: passing sensitive values as files</h3>
+<p><b>Why not just use environment variables for passwords?</b> Environment variables are easy to leak. They are shown by <code>docker inspect</code> to anyone with access to Docker, they are often printed in crash reports and debug pages, and every child process your program starts inherits them.</p>
+<p>A Compose <b>secret</b> instead provides the value as a <b>read-only file</b> inside the container, at <code>/run/secrets/&lt;name&gt;</code>. It does not appear in the environment or in <code>docker inspect</code>. The flow has three steps:</p>
+<ol>
+<li>You keep the value in a file on the host (for example <code>./secrets/db_password.txt</code>). Keep that file out of git.</li>
+<li>The top-level <code>secrets:</code> block gives the file a name.</li>
+<li>Each service that needs it lists the name under its own <code>secrets:</code>, and Compose mounts it at <code>/run/secrets/db_password</code>.</li>
+</ol>
+<pre class="code">services:
+  db:
+    image: postgres:16
+    environment:
+      # Tell the Postgres image to read its password from this file
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    # Give this service access to the secret named db_password
+    secrets:
+      - db_password
+
+secrets:
+  db_password:
+    # Where the value lives on your machine (keep this file out of git!)
+    file: ./secrets/db_password.txt</pre>
+<p><b>What the <code>_FILE</code> variant means.</b> A normal setting such as <code>POSTGRES_PASSWORD</code> holds the password itself. Many official images also accept a twin setting ending in <code>_FILE</code> (such as <code>POSTGRES_PASSWORD_FILE</code>) that holds the <i>path of a file</i> to read the password from. This is what lets you pair secrets with images you did not write. Not every image supports this, so check the image's documentation.</p>
+<p>For your own application, read the file directly, or follow the same <code>_FILE</code> convention:</p>
+<pre class="code">from pathlib import Path
+password = Path("/run/secrets/db_password").read_text().strip()</pre>
+<h3>Profiles: services that start only when you ask</h3>
+<p>Normally <code>docker compose up</code> starts every service. A service with a <b>profile</b> is skipped unless that profile is switched on. This is ideal for helpers you need occasionally, such as a database admin screen, debugging tools, or a data-seeding job.</p>
+<pre class="code">services:
+  pgadmin:
+    image: dpage/pgadmin4
+    # This service is part of the "tools" profile, so a plain "up" skips it
+    profiles: ["tools"]</pre>
+<pre class="code"># Starts the normal services only (pgadmin is skipped)
+docker compose up -d
+# Starts the normal services AND everything in the "tools" profile
+docker compose --profile tools up -d
+# Naming the service directly also starts it, and turns its profile on for that command
+docker compose up -d pgadmin</pre>
+<h3>Override files: one base, small differences per situation</h3>
+<p>Compose automatically combines <code>docker-compose.yaml</code> with a file named <code>docker-compose.override.yaml</code> if it exists. Values in the override are merged over the base. A common split is to keep production-safe settings in the base file and developer conveniences (bind-mounted source code, extra ports, automatic reload) in the override. To choose files explicitly, for example for production:</p>
+<pre class="code"># Later files are merged over earlier ones
+docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+# Print the final result after merging files and filling in variables.
+# This is your best debugging tool when a setting is not what you expected.
+docker compose config</pre>
+<h3>Restart policy, resource limits and logs</h3>
+<pre class="code">services:
+  worker:
+    # What to do when the container stops (see the table below)
+    restart: unless-stopped
+    # Kill the container if it uses more than 512 megabytes of memory
+    mem_limit: 512m
+    # Allow at most one processor core
+    cpus: 1.0
+    # After a stop signal, wait up to 30 seconds for a clean shutdown before force-killing
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        # Keep at most 3 log files of 10 megabytes each, so logs cannot fill the disk
+        max-size: "10m"
+        max-file: "3"</pre>
+<table>
+<tr><th><code>restart:</code> value</th><th>Behaviour</th></tr>
+<tr><td><code>no</code> (default)</td><td>Never restart automatically.</td></tr>
+<tr><td><code>on-failure</code></td><td>Restart only if the program exits with an error. Good for batch jobs that should stop when they succeed.</td></tr>
+<tr><td><code>always</code></td><td>Always restart, including after Docker or the machine restarts. Restarts even if you stopped it by hand, once Docker restarts.</td></tr>
+<tr><td><code>unless-stopped</code></td><td>Like <code>always</code>, but stays stopped if <i>you</i> stopped it on purpose. The usual choice for long-running services.</td></tr>
+</table>
+<h3><code>develop.watch</code>: automatic updates while you edit code</h3>
+<pre class="code">services:
+  api:
+    build: .
+    develop:
+      watch:
+        # When files under ./src change, copy them into the running container
+        - action: sync
+          path: ./src
+          target: /app/src
+        # When requirements.txt changes, rebuild the image and replace the container
+        - action: rebuild
+          path: requirements.txt
+
+# Start with watching enabled:
+# docker compose up --watch</pre>`,
+
+/* ------------------------------------------------------------ 9 */
+m9: String.raw`
+<p>Workflow tools (n8n, Airflow, Prefect, Node-RED), scheduled jobs and webhook receivers are classic Compose workloads. They need persistent storage, secrets, automatic restarts, a real database and a stable public web address.</p>
+<pre class="code">services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: @{POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: n8n
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 5s
+      retries: 10
+
+  n8n:
+    # Pin a real version number in production instead of "latest"
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      # Reachable only from this machine, for example by a reverse proxy running on it
+      - "127.0.0.1:5678:5678"
+    environment:
+      DB_TYPE: postgresdb
+      # "postgres" is the service name, which is the database's network address
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: @{POSTGRES_PASSWORD}
+      # Encrypts saved credentials. If you lose or change it, stored credentials become unreadable.
+      N8N_ENCRYPTION_KEY: @{N8N_ENCRYPTION_KEY:?required}
+      WEBHOOK_URL: https://automation.example.com/
+      GENERIC_TIMEZONE: America/New_York
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pg_data:
+  n8n_data:</pre>
+<h3>Patterns you will reuse</h3>
+<h3 style="font-size:1rem">One image, several roles: api, worker and scheduler</h3>
+<p>A typical automation application is made of three kinds of long-running process. They share the same code, but each does a different job:</p>
+<table>
+<tr><th>Role</th><th>What it does</th><th>How many copies</th></tr>
+<tr><td><b>api</b></td><td>Answers web requests quickly, for example receiving a webhook. It does not do slow work itself: it records a job in a queue (such as Redis) and replies immediately.</td><td>One or more. Add copies to handle more requests.</td></tr>
+<tr><td><b>worker</b></td><td>Takes jobs from the queue and does the slow or heavy work: calling a language model, generating a report, sending emails, processing a file.</td><td>One or more. Add copies to process more jobs at once.</td></tr>
+<tr><td><b>scheduler</b></td><td>Starts jobs on a timetable ("every morning at 6 a.m."), usually by putting them in the same queue for the workers to run.</td><td><b>Exactly one.</b> Two schedulers would run every scheduled job twice.</td></tr>
+</table>
+<p><b>Why split them?</b> A slow job in the web process would make requests time out. Separate processes can also be scaled, restarted, and limited independently: if a worker crashes on a bad job, the api keeps answering. <b>Why use one image for all three?</b> They all need the same code, libraries and data models. Building once and starting the image with a different <code>command:</code> avoids version mismatches and extra build time.</p>
+<pre class="code">services:
+  api:
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+  worker:
+    build: .
+    command: ["python", "-m", "app.worker"]
+  scheduler:
+    build: .
+    command: ["python", "-m", "app.scheduler"]</pre>
+<p>Each service names <code>build: .</code>, so Compose builds three times, but the layer cache from module 4 makes the second and third builds nearly instant, and all three produce the same image contents.</p>
+<h3 style="font-size:1rem">Other patterns</h3>
+<ul>
+<li><b>Queue mode.</b> For heavier workloads, n8n can split into one main process that receives triggers and several worker processes that run workflows, coordinated through Redis (set <code>EXECUTIONS_MODE=queue</code>). Scale the workers with <code>docker compose up -d --scale worker=3</code>.</li>
+<li><b>Webhooks need a public address.</b> External services must be able to reach your webhook URL over HTTPS. Put a <b>reverse proxy</b> (a server such as Caddy or Traefik that sits in front, receives public traffic and forwards it to your container) in front of the application, and set <code>WEBHOOK_URL</code> so the callback addresses it generates are correct. For testing on a laptop, a <i>tunnel</i> service (for example Cloudflare Tunnel or ngrok) can give your local machine a temporary public address.</li>
+<li><b>Reaching a program on your own computer from a container.</b> Inside a container, <code>localhost</code> is the container itself. Use the special name <code>host.docker.internal</code>, and on Linux add <code>extra_hosts: ["host.docker.internal:host-gateway"]</code> to the service so the name resolves. Docker Desktop provides it automatically.</li>
+<li><b>Design jobs to be safe to repeat ("idempotent").</b> Containers restart, and queues may deliver the same job twice. Write handlers so that running a job a second time produces no harm, for example by checking whether the work was already done.</li>
+<li><b>Back up your data.</b> For Postgres, for example: <code>docker compose exec -T postgres pg_dump -U n8n n8n &gt; backup.sql</code> writes a full database backup to a file on your machine (<code>-T</code> turns off the terminal so redirection works).</li>
+<li><b>Time zones.</b> Containers use UTC by default. Set the <code>TZ</code> variable, or the application's own timezone setting, so scheduled jobs run at the local times you expect.</li>
+</ul>
+<h3>A worker that reuses your application image</h3>
+<pre class="code">  worker:
+    build: .
+    # Replace the image's default command with the worker program (exec form)
+    command: ["python", "-m", "jobs.worker"]
+    # Restart only if it crashes
+    restart: on-failure
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Give a running job up to 60 seconds to finish after a stop signal
+    stop_grace_period: 60s</pre>`,
+
+/* ------------------------------------------------------------ 10 */
+m10: String.raw`
+<p>A typical <b>retrieval-augmented generation</b> (RAG) or agent application has four parts: your <b>API</b> (for example FastAPI), a <b>vector database</b> that stores embeddings for similarity search (Qdrant, pgvector or Chroma), a <b>model server</b> that runs a language model (Ollama, vLLM or Hugging Face TGI), and often Postgres and Redis alongside.</p>
+<pre class="code">services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Other services are reached by service name
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_HOST: http://ollama:11434
+      # Key for a hosted model, taken from your .env file; stops with an error if missing
+      ANTHROPIC_API_KEY: @{ANTHROPIC_API_KEY:?required}
+      # Where Hugging Face libraries store downloaded models
+      HF_HOME: /models/hf
+    volumes:
+      - hf_cache:/models/hf
+    depends_on:
+      - qdrant
+      - ollama
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      # Downloaded models are kept here so they survive container re-creation
+      - ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # There is no "ports:" entry on purpose: only the api needs to reach it,
+    # so it stays unreachable from outside the Compose network.
+
+volumes:
+  hf_cache:
+  qdrant_storage:
+  ollama:</pre>
+<h3>AI-specific lessons</h3>
+<ul>
+<li><b>Do not bake model weights into the image</b> unless you must (for example on a network with no internet access). They are gigabytes in size, they defeat the build cache, and they bloat your registry. Store them in a <b>named volume</b> (or download them on first start) and point the library's cache setting (<code>HF_HOME</code>, <code>TRANSFORMERS_CACHE</code> or <code>OLLAMA_MODELS</code>) at that folder.</li>
+<li><b>Giving a container a GPU.</b> Two things are needed. First, the <b>host machine</b> must have the NVIDIA driver and the <b>NVIDIA Container Toolkit</b> installed; the toolkit is what lets Docker pass the graphics card through to containers. Second, the compose file must <i>ask</i> for a GPU. There are two ways to ask, and you use only one of them:
+<pre class="code"># Way 1 (works in all current Compose versions): reserve a GPU device for this service.
+# "deploy.resources.reservations.devices" means: Docker, set aside a device for me.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia        # use the NVIDIA driver
+              count: all            # give this service every GPU (or a number such as 1)
+              capabilities: [gpu]   # required: says we want GPU compute capability
+
+# Way 2 (a shorter form that only newer Compose versions understand;
+# run "docker compose version" and check the documentation for yours):
+services:
+  ollama:
+    gpus: all</pre>
+Both produce the same result. To check that it worked, run <code>docker compose exec ollama nvidia-smi</code>, which lists the GPU the container can see. If you see an error such as "could not select device driver nvidia", the host is missing the NVIDIA Container Toolkit. Docker Desktop on a Mac cannot pass an Apple graphics chip into a container, so on a Mac run Ollama directly on the machine and connect to it from containers at <code>http://host.docker.internal:11434</code>.</li>
+<li><b>Choosing a base image for GPU work.</b> CUDA is NVIDIA's set of GPU programming libraries. If your code needs them, start from an image such as <code>nvidia/cuda:*-runtime</code> or a framework image such as <code>pytorch/pytorch</code>, and make sure the CUDA version matches your Python packages and the host driver. For CPU-only inference, use <code>python:3.12-slim</code> and install the CPU build of PyTorch (<code>--index-url https://download.pytorch.org/whl/cpu</code>), which saves roughly 2 GB.</li>
+<li><b>Shared memory.</b> Libraries such as PyTorch's data loader and vLLM share data between processes through shared memory, and Docker limits <code>/dev/shm</code> to 64 MB by default. If you see "bus error" or shared-memory errors, set <code>shm_size: "2gb"</code> on the service (or use <code>ipc: host</code>).</li>
+<li><b>API keys</b> for hosted models (Anthropic, OpenAI) must be supplied when the container runs, through <code>.env</code> or secrets. Never <code>COPY .env</code> into an image, and list <code>.env</code> in both <code>.gitignore</code> and <code>.dockerignore</code>.</li>
+<li><b>Model servers are slow to become ready.</b> The process starts long before it can answer requests, since it may be loading a model. Add a healthcheck against the server's status address (<code>/api/tags</code> for Ollama, <code>/health</code> for vLLM, <code>/readyz</code> for Qdrant) and make your API wait for it with <code>condition: service_healthy</code>.</li>
+<li><b>Do not publish internal services.</b> A vector database or Ollama published on <code>0.0.0.0:11434</code> is reachable by anyone on the network and requires no password. Leave out <code>ports:</code>, or bind to <code>127.0.0.1</code> to allow only your own machine.</li>
+<li><b>Fast development loop.</b> <code>develop.watch</code> (module 8), or a bind-mounted <code>./src</code> folder with <code>uvicorn --reload</code>, lets you edit code without rebuilding, and keeps the heavy dependency layer cached.</li>
+</ul>
+<h3>Downloading a model for the first time</h3>
+<pre class="code"># Run the pull command inside the running ollama container
+docker compose exec ollama ollama pull llama3.2
+
+# Alternative: a one-time "init" service that depends on ollama, pulls the model,
+# and exits. Pair it with condition: service_completed_successfully (module 7).</pre>`,
+
+/* ------------------------------------------------------------ 11 */
+m11: String.raw`
+<h3>Five questions to ask, in order</h3>
+<ol>
+<li><b>Is it running?</b> <code>docker compose ps -a</code> lists every container, including stopped ones. Look at the STATUS column and any exit code.</li>
+<li><b>Why did it stop?</b> <code>docker compose logs --tail=100 api</code> shows the last 100 log lines for the service called <code>api</code>.</li>
+<li><b>What settings did Compose actually use?</b> <code>docker compose config</code> prints the final merged file with all variables filled in.</li>
+<li><b>Can it reach the thing it depends on?</b> <code>docker compose exec api sh -c "getent hosts db; nc -zv db 5432"</code> checks from inside the api container that the name <code>db</code> resolves to an address and that port 5432 accepts connections.</li>
+<li><b>What does it look like inside?</b> <code>docker compose exec api sh</code> opens a shell in a running container. If the container crashes immediately, use <code>docker compose run --rm --entrypoint sh api</code> to start a fresh one that opens a shell instead of the usual program.</li>
+</ol>
+<h3>Common symptoms</h3>
+<table>
+<tr><th>Symptom</th><th>Usual cause</th><th>What to do</th></tr>
+<tr><td>Connection refused to <code>localhost:5432</code> from the application</td><td><code>localhost</code> means the application's own container, not the database.</td><td>Use the service name (<code>db</code>) as the host name.</td></tr>
+<tr><td>Works inside the container but cannot be reached from your computer</td><td>The program listens only on <code>127.0.0.1</code>, or no port was published.</td><td>Make the program listen on <code>0.0.0.0</code> and add a <code>ports:</code> entry.</td></tr>
+<tr><td>Application crashes at start-up but works after a manual restart</td><td>The database was not ready yet when the application first tried to connect.</td><td>Add a healthcheck and <code>condition: service_healthy</code>, and retry connections in your code.</td></tr>
+<tr><td>Container exits with code 137</td><td>The process was force-killed with SIGKILL, most often because it ran out of memory and the kernel's out-of-memory (OOM) killer stopped it. A container that ignored the stop signal and was killed after the timeout also shows 137.</td><td>Check <code>docker inspect</code> for <code>OOMKilled: true</code>. If so, raise the memory limit or reduce memory use.</td></tr>
+<tr><td>Exit code 127</td><td>The command in <code>CMD</code>, <code>command:</code> or the entrypoint could not be found.</td><td>Check the spelling, and that the program is installed and on the <code>PATH</code> (module 5's virtual environment needs <code>PATH</code> set).</td></tr>
+<tr><td>"exec format error"</td><td>The program was built for a different processor type (for example an Apple-silicon image on an x86 server), or a shell script has Windows (CRLF) line endings.</td><td>Build for the right platform (<code>--platform linux/amd64</code>) and convert scripts to Unix line endings.</td></tr>
+<tr><td>Code changes do not show up</td><td>You are running an old image, or the code is not mounted into the container.</td><td>Run <code>docker compose up -d --build</code>, or use <code>develop.watch</code>.</td></tr>
+<tr><td>Data disappeared</td><td>The container was removed and nothing was stored in a volume, or <code>down -v</code> deleted the volume.</td><td>Store important data in a named volume and take backups.</td></tr>
+<tr><td>"Permission denied" on a mounted folder</td><td>The user ID inside the container differs from the owner of the files on your machine.</td><td>Set the service's <code>user:</code> to match, or change the folder's ownership.</td></tr>
+<tr><td>Every build reinstalls all dependencies</td><td>An earlier layer changed, so the cache was invalidated.</td><td>Reorder the Dockerfile as described in module 4.</td></tr>
+<tr><td>Logs are missing or delayed</td><td>Python is buffering its output.</td><td>Set <code>PYTHONUNBUFFERED=1</code>.</td></tr>
+<tr><td>The disk fills up</td><td>Logs that are never rotated, or piles of unused images and build cache.</td><td>Set log limits (module 8); run <code>docker system df</code> to see usage and <code>docker image prune</code> to remove unused images.</td></tr>
+</table>
+<h3>Command reference</h3>
+<pre class="code"># Rebuild one service and force its container to be re-created
+docker compose up -d --build --force-recreate api
+# Follow logs, starting from 10 minutes ago
+docker compose logs -f --since 10m api
+# Running processes per service, and live CPU and memory use per container
+docker compose top
+docker stats
+# Show a stopped container's exit code and whether it ran out of memory
+docker inspect --format '{{.State.ExitCode}} {{.State.OOMKilled}}' CONTAINER_NAME
+# Rebuild one service ignoring the cache, printing every step
+docker compose build --no-cache --progress=plain api
+# List the service names in the file
+docker compose config --services
+# Stream container events as they happen (start, stop, die)
+docker compose events
+# Disk usage by images, containers, volumes and build cache; remove unused build cache
+docker system df
+docker builder prune</pre>
+<h3>Production checklist</h3>
+<ul>
+<li>Pinned image tags (or digests) everywhere, never <code>latest</code>.</li>
+<li>Non-root users. Where possible also a read-only root filesystem (<code>read_only: true</code>, with <code>tmpfs</code> for folders that must be writable), <code>cap_drop: [ALL]</code> (remove all special Linux privileges) and <code>security_opt: [no-new-privileges:true]</code> (stop programs gaining extra rights).</li>
+<li>Healthchecks, restart policies, resource limits and log rotation on every service.</li>
+<li>Secrets supplied from files or a secrets manager, never inside an image or in git.</li>
+<li>Only the edge service (the one that faces the internet or a reverse proxy) publishes ports. Everything else stays on the internal network.</li>
+<li>In your continuous-integration pipeline: build the image, scan it, run tests with <code>docker compose run</code>, and push it tagged with a version and the git commit ID. Use <code>docker buildx</code> to build for several processor types at once (<code>--platform linux/amd64,linux/arm64</code>).</li>
+<li>Compose is excellent on a single machine. When you need to run across many machines, scale automatically and replace failed machines for you, that is the point to look at Kubernetes or a managed container service.</li>
+</ul>`,
+
+/* ------------------------------------------------------------ 12 */
+m12: String.raw`
+<p>This is your final project. You will write <b>two files</b> that together deliver an AI document-processing service: an API that accepts jobs, a background worker that creates embeddings for documents and stores the vectors, and the infrastructure behind them.</p>
+<h3>Architecture</h3>
+<pre class="code">client  -->  api (FastAPI, port 8000)  -->  redis (job queue)
+                |                              |
+                v                              v
+            postgres  &lt;-------------------  worker (same image, different command)
+                                               |
+                                               v
+                                           qdrant (vector database)</pre>
+<p>The api saves records in Postgres and puts jobs in Redis. The worker takes jobs from Redis, reads and updates Postgres, and stores vectors in Qdrant.</p>
+<h3>Requirements</h3>
+<ol>
+<li><b>Dockerfile:</b> multi-stage (a <code>builder</code> stage plus a runtime stage); ordered for fast rebuilds (<code>requirements.txt</code> copied first); runs as a non-root <code>USER</code>; has a <code>HEALTHCHECK</code>; uses exec-form <code>CMD</code>; sets <code>PYTHONUNBUFFERED=1</code>.</li>
+<li><b>Compose:</b> services named <code>api</code>, <code>worker</code>, <code>postgres</code>, <code>redis</code> and <code>qdrant</code>.</li>
+<li>The api and the worker are built from the <b>same Dockerfile</b>; the worker replaces the start command with <code>command:</code> in exec form.</li>
+<li>Postgres and Redis have healthchecks, and the api and worker wait for them with <code>service_healthy</code>.</li>
+<li>Settings and secrets come from <code>env_file</code> and required <code>@{VAR:?message}</code> placeholders. There are no hard-coded passwords.</li>
+<li>Postgres and Qdrant store their data in named volumes, which you declare.</li>
+<li>Only the <b>api</b> publishes a port, and it is bound to <code>127.0.0.1</code> (a reverse proxy would sit in front of it).</li>
+<li>Every service has a restart policy, and the worker has a <code>stop_grace_period</code> so running jobs can finish.</li>
+<li>Optional: an <code>adminer</code> (or pgadmin) database screen, placed in a profile named <code>tools</code>.</li>
+</ol>
+<div class="callout">Take your time and use the earlier modules as reference. Use <b>Show hint</b> if you are stuck, and open <b>Show solution</b> last and compare it with yours. There are many valid designs.</div>`
+};
+
+/* ---------- Cheatsheet ---------- */
+const CHEAT = String.raw`
+<h2>Cheatsheet</h2>
+<p class="lead">Everything in one place.</p>
+<h3>Dockerfile instructions</h3>
+<table>
+<tr><th>Instruction</th><th>Notes</th></tr>
+<tr><td>FROM [--platform=…] image[:tag] [AS name]</td><td>Always pin a version tag; the optional stage name lets later stages copy from this one</td></tr>
+<tr><td>ARG / ENV</td><td>ARG exists only while building; ENV is also available in the running container. Never put secrets in either</td></tr>
+<tr><td>WORKDIR</td><td>Use this instead of <code>RUN cd</code></td></tr>
+<tr><td>COPY [--from=stage] [--chown=u:g] src dest</td><td>Prefer over ADD</td></tr>
+<tr><td>RUN [--mount=type=cache|secret]</td><td>Runs while building; chain commands with &amp;&amp; and clean up in the same instruction</td></tr>
+<tr><td>USER</td><td>Run as a non-administrator user</td></tr>
+<tr><td>EXPOSE</td><td>Documentation only; does not publish the port</td></tr>
+<tr><td>HEALTHCHECK</td><td>Lets Docker test whether the application is ready</td></tr>
+<tr><td>ENTRYPOINT / CMD</td><td>Use exec form. ENTRYPOINT is the program; CMD is its default arguments</td></tr>
+<tr><td>VOLUME</td><td>Declares an anonymous volume (usually avoid it; declare volumes in Compose instead)</td></tr>
+<tr><td>LABEL / STOPSIGNAL / SHELL</td><td>Image metadata, the signal used to stop the container, and the default shell for RUN</td></tr>
+</table>
+<h3>Compose keys</h3>
+<pre class="code">services:
+  name:
+    image / build: {context, dockerfile, target, args}
+    command / entrypoint / working_dir / user
+    environment / env_file / secrets / configs
+    ports: ["host:container"]      expose: ["8000"]
+    volumes: [named:/path, ./bind:/path:ro]   tmpfs: [/tmp]
+    networks: [a, b]    depends_on: {svc: {condition: service_healthy}}
+    healthcheck: {test, interval, timeout, retries, start_period}
+    restart: unless-stopped    stop_grace_period    init: true
+    deploy: {resources: {limits, reservations: {devices}}}
+    mem_limit / cpus / shm_size / gpus
+    profiles: [tools]    logging: {driver, options}
+    develop: {watch: [...]}    extra_hosts: ["host.docker.internal:host-gateway"]
+volumes: / networks: / secrets: / configs:   # top-level declarations</pre>
+<h3>Commands</h3>
+<table>
+<tr><th>Task</th><th>Command</th></tr>
+<tr><td>Build</td><td><code>docker build -t name:tag .</code> &middot; <code>docker buildx build --platform linux/amd64,linux/arm64 .</code></td></tr>
+<tr><td>Run</td><td><code>docker run --rm -it -p 8000:8000 -e KEY=val -v data:/data name:tag</code></td></tr>
+<tr><td>Inspect</td><td><code>docker ps -a</code> &middot; <code>docker logs -f c</code> &middot; <code>docker exec -it c sh</code> &middot; <code>docker inspect c</code></td></tr>
+<tr><td>Images</td><td><code>docker images</code> &middot; <code>docker history img</code> &middot; <code>docker image prune</code></td></tr>
+<tr><td>Compose up/down</td><td><code>docker compose up -d --build</code> &middot; <code>docker compose down [-v]</code></td></tr>
+<tr><td>Compose ops</td><td><code>ps</code> &middot; <code>logs -f svc</code> &middot; <code>exec svc sh</code> &middot; <code>run --rm svc cmd</code> &middot; <code>restart svc</code> &middot; <code>pull</code> &middot; <code>config</code> &middot; <code>--profile tools up</code> &middot; <code>up --scale svc=3</code></td></tr>
+<tr><td>Cleanup</td><td><code>docker system df</code> &middot; <code>docker system prune</code> &middot; <code>docker volume ls</code> &middot; <code>docker builder prune</code></td></tr>
+</table>
+<h3>Rules of thumb</h3>
+<ul>
+<li>Order Dockerfile steps from least to most frequently changing.</li>
+<li>Run one main program per container; one image can serve several roles by using a different <code>command:</code>.</li>
+<li>Services reach each other by service name. Publish ports only for traffic coming from outside the network.</li>
+<li>Keep data in named volumes; supply configuration through environment variables or secrets; never put secrets in an image.</li>
+<li>Use a healthcheck with <code>service_healthy</code>, and also retry connections in your code.</li>
+<li>Pin versions, run as a non-administrator user, and limit log size and resources.</li>
+</ul>`;
+
+/* ============ APP ============ */
+const KEY='docker-tutorial-v1';
+let S={chk:{},lab:{},quiz:{},draft:{}};
+try{ const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r)); }catch(e){}
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
+
+const $=(s,r=document)=>r.querySelector(s);
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild;};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function modState(m){
+  const c=(S.chk[m.id]||[]); const chkDone=m.checkpoint.every((_,i)=>c[i]);
+  const labDone=!!S.lab[m.id]; const q=S.quiz[m.id]; const quizDone=q!=null && q>=0.7;
+  return {chkDone,labDone,quizDone,done:chkDone&&labDone&&quizDone};
+}
+function overall(){ const n=MODS.length; const d=MODS.filter(m=>modState(m).done).length; return {n,d}; }
+
+function renderNav(active){
+  const nav=$('#nav'); const o=overall();
+  let h=`<h1>🐳 Docker &amp; Compose</h1><div class="sub">for Automation &amp; AI Engineers</div>
+  <div class="bar"><i style="width:${o.d/o.n*100}%"></i></div><div class="sub">${o.d} of ${o.n} modules complete</div>
+  <a class="navitem ${active==='home'?'active':''}" href="#home"><span class="n">⌂</span>Overview</a>`;
+  let g='';
+  MODS.forEach((m,i)=>{
+    if(m.group!==g){g=m.group;h+=`<div class="navgroup">${g}</div>`;}
+    const st=modState(m);
+    h+=`<a class="navitem ${active===m.id?'active':''} ${st.done?'done':''}" href="#${m.id}"><span class="n">${st.done?'✓':i+1}</span>${m.title}</a>`;
+  });
+  h+=`<div class="navgroup">Reference</div><a class="navitem ${active==='cheatsheet'?'active':''}" href="#cheatsheet"><span class="n">≡</span>Cheatsheet</a>
+  <div class="row" style="padding:14px 10px"><button class="btn ghost" id="resetAll">Reset progress</button></div>`;
+  nav.innerHTML=h;
+  $('#resetAll').onclick=()=>{ const b=$('#resetAll'); if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Click again to confirm';return;} S={chk:{},lab:{},quiz:{},draft:{}};save();route(); };
+}
+
+function highlight(){
+  const KW=/^(FROM|RUN|CMD|COPY|ADD|WORKDIR|ENV|ARG|EXPOSE|ENTRYPOINT|USER|HEALTHCHECK|VOLUME|LABEL|SHELL|STOPSIGNAL|AS)\b/;
+  document.querySelectorAll('pre.code').forEach(p=>{
+    if(p.dataset.hl) return; p.dataset.hl=1;
+    const raw=p.innerHTML; // already escaped by author (&amp; etc.)
+    const out=raw.split('\n').map(line=>{
+      if(/^\s*#/.test(line)) return `<span class="c">${line}</span>`;
+      let l=line.replace(/(\s#\s.*)$/,'<span class="c">$1</span>');
+      l=l.replace(/^(\s*)(FROM|RUN|CMD|COPY|ADD|WORKDIR|ENV|ARG|EXPOSE|ENTRYPOINT|USER|HEALTHCHECK|VOLUME|LABEL)\b/,'$1<span class="k">$2</span>');
+      l=l.replace(/^(\s*-?\s*)([a-z_][\w.-]*)(:)(\s|$)/i,'$1<span class="k">$2</span>$3$4');
+      l=l.replace(/(&quot;[^&]*?&quot;|"[^"<]*")/g,'<span class="s">$1</span>');
+      l=l.replace(/(\$\{[^}]*\})/g,'<span class="v">$1</span>');
+      return l;
+    }).join('\n');
+    p.innerHTML=out;
+    const b=document.createElement('button');b.className='copy';b.textContent='Copy';
+    b.onclick=()=>{ try{ navigator.clipboard.writeText(p.innerText.replace(/Copy$/,'').trimEnd()).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{b.textContent='Select + copy';}); }catch(e){b.textContent='Select + copy';} };
+    p.appendChild(b);
+  });
+}
+
+function renderHome(){
+  let h=`<h2>Docker &amp; Compose, from zero to production</h2>
+  <p class="lead">A hands-on course for automation and AI engineers. Each of the 12 modules has a short lesson, a <b>checkpoint</b> self-check, a <b>lab</b> where you write a real Dockerfile or compose file and get instant feedback, and a <b>quiz</b>. A module counts as complete when all three are done (quiz pass mark: 70%).</p>
+  <div class="card"><h3>How the labs work</h3>
+  <p>You type a Dockerfile or <code>docker-compose.yaml</code> into the editor and press <b>Check my work</b>. The page runs a set of requirement checks against your text and tells you which pass. It does not run Docker, so when you can, also try the files on a real machine with <code>docker build</code> and <code>docker compose up</code>. Your progress and drafts are saved in this browser.</p></div>
+  <div class="card"><h3>Learning path</h3><div class="grid">`;
+  MODS.forEach((m,i)=>{ const s=modState(m);
+    h+=`<a class="mod" href="#${m.id}"><span class="tag">${m.group}</span><b>${i+1}. ${m.title}</b><span>${m.blurb}</span>
+    <div class="status"><i class="pill ${s.chkDone?'on':''}">checkpoint</i><i class="pill ${s.labDone?'on':''}">lab</i><i class="pill ${s.quizDone?'on':''}">quiz</i></div></a>`; });
+  h+=`</div></div>
+  <div class="card"><h3>What you need</h3><p>To follow along on your own machine: Docker Desktop or Docker Engine with the Compose plugin (<code>docker compose version</code>), and any editor. No prior Docker knowledge assumed; basic Python and YAML help.</p></div>`;
+  return h;
+}
+
+function renderLab(m){
+  const L=m.lab; const id=m.id;
+  const card=el(`<div class="card lab"><h3>🧪 Lab</h3><p>${Z(L.goal)}</p>
+    <div class="tabs"></div><textarea spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="row"><button class="btn" data-a="check">Check my work</button><button class="btn ghost" data-a="hint">Show hint</button><button class="btn ghost" data-a="sol">Show solution</button><button class="btn ghost" data-a="reset">Reset file</button></div>
+    <div class="callout" data-r="hint" hidden></div>
+    <div class="results" data-r="results"></div></div>`);
+  let cur=0; const ta=$('textarea',card); const tabs=$('.tabs',card);
+  const dk=i=>id+':'+i;
+  const val=i=>S.draft[dk(i)]!=null?S.draft[dk(i)]:L.files[i].starter;
+  function drawTabs(){ tabs.innerHTML=''; if(L.files.length<2){tabs.style.display='none';ta.style.borderRadius='8px';return;}
+    L.files.forEach((f,i)=>{const t=document.createElement('div');t.className='tab'+(i===cur?' on':'');t.textContent=f.name;t.onclick=()=>{cur=i;ta.value=val(i);drawTabs();};tabs.appendChild(t);}); }
+  ta.value=val(0); drawTabs();
+  ta.oninput=()=>{S.draft[dk(cur)]=ta.value;save();};
+  ta.onkeydown=e=>{ if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');ta.oninput();} };
+  function check(){
+    const out=$('[data-r=results]',card); let all=true; let html='';
+    L.files.forEach((f,i)=>{
+      const txt=val(i); const isCur=true;
+      if(L.files.length>1) html+=`<div style="margin-top:8px"><code>${f.name}</code></div>`;
+      f.checks.forEach(([label,fn])=>{ let ok=false; try{ok=!!fn(txt);}catch(e){ok=false;} if(!ok)all=false;
+        html+=`<div class="res ${ok?'ok':'bad'}"><span>${ok?'✓':'✗'}</span><span>${esc(label)}</span></div>`; });
+    });
+    html+= all? `<div class="callout" style="border-color:var(--ok)"><b>Lab passed.</b> Try it for real: save the file(s) and run <code>${L.files.some(f=>/compose/.test(f.name))?'docker compose config':'docker build -t test .'}</code> to validate syntax.</div>` : `<div class="callout warn">Some requirements are not met yet. Fix the ✗ items and check again.</div>`;
+    out.innerHTML=html;
+    if(all && !S.lab[id]){S.lab[id]=true;save();renderNav(id);}
+  }
+  card.addEventListener('click',e=>{
+    const a=e.target.dataset.a; if(!a) return;
+    if(a==='check') check();
+    if(a==='hint'){const h=$('[data-r=hint]',card);h.hidden=!h.hidden;h.innerHTML='<b>Hint:</b> '+esc(L.hint);}
+    if(a==='sol'){ const b=e.target; if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Click again to replace my text';return;} b.dataset.s='';b.textContent='Show solution'; ta.value=L.files[cur].solution;ta.oninput(); }
+    if(a==='reset'){ ta.value=L.files[cur].starter;ta.oninput(); $('[data-r=results]',card).innerHTML=''; }
+  });
+  return card;
+}
+
+function shuffle(a){ const r=a.map((x,i)=>({x,i})); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function renderQuiz(m){
+  const card=el(`<div class="card quiz"><h3>❓ Quiz</h3><div data-q></div><div class="row"><span data-score></span><button class="btn ghost" data-retry hidden>Retry quiz</button></div></div>`);
+  const box=$('[data-q]',card); let answered=0, right=0;
+  function build(){
+    box.innerHTML=''; answered=0; right=0; $('[data-score]',card).textContent=''; $('[data-retry]',card).hidden=true;
+    m.quiz.forEach((q,qi)=>{
+      const wrap=el(`<div class="q"><div><b>${qi+1}.</b> ${q.q}</div></div>`);
+      shuffle(q.o).forEach(({x,i})=>{
+        const b=document.createElement('button');b.className='opt';b.textContent=x;
+        b.onclick=()=>{
+          if(wrap.dataset.done) return; wrap.dataset.done=1; answered++;
+          wrap.querySelectorAll('.opt').forEach(o=>o.disabled=true);
+          if(i===q.a){b.classList.add('right');right++;}
+          else{b.classList.add('wrong'); wrap.querySelectorAll('.opt').forEach(o=>{ if(o.textContent===q.o[q.a]) o.classList.add('right'); });}
+          wrap.appendChild(el(`<div class="exp">${q.e}</div>`));
+          if(answered===m.quiz.length) finish();
+        };
+        wrap.appendChild(b);
+      });
+      box.appendChild(wrap);
+    });
+  }
+  function finish(){
+    const pct=right/m.quiz.length;
+    const prev=S.quiz[m.id]; if(prev==null||pct>prev){S.quiz[m.id]=pct;save();renderNav(m.id);}
+    $('[data-score]',card).innerHTML=`<b>Score: ${right}/${m.quiz.length}</b> ${pct>=0.7?'✓ passed':'(70% needed to pass)'} `;
+    $('[data-retry]',card).hidden=false;
+  }
+  $('[data-retry]',card).onclick=build;
+  build();
+  return card;
+}
+
+function renderCheckpoint(m){
+  const c=S.chk[m.id]||(S.chk[m.id]=[]);
+  const card=el(`<div class="card chk"><h3>✅ Checkpoint</h3><p style="margin-top:0">Tick each item only when you could explain it to a colleague. If not, re-read the lesson.</p></div>`);
+  m.checkpoint.forEach((t,i)=>{
+    const l=el(`<label><input type="checkbox" ${c[i]?'checked':''}><span>${t}</span></label>`);
+    $('input',l).onchange=e=>{c[i]=e.target.checked;save();renderNav(m.id);};
+    card.appendChild(l);
+  });
+  return card;
+}
+
+function renderModule(m){
+  const i=MODS.indexOf(m);
+  const main=$('#main'); main.innerHTML='';
+  main.appendChild(el(`<div><span class="tag">${m.group}</span><span class="tag">Module ${i+1} of ${MODS.length}</span><h2>${m.title}</h2><p class="lead">${m.blurb}</p></div>`));
+  main.appendChild(el(`<div>${Z(LESSONS[m.id])}</div>`));
+  main.appendChild(renderCheckpoint(m));
+  main.appendChild(renderLab(m));
+  main.appendChild(renderQuiz(m));
+  const prev=MODS[i-1], next=MODS[i+1];
+  main.appendChild(el(`<div class="pager"><div>${prev?`<a class="btn ghost" style="text-decoration:none;display:inline-block;padding:8px 14px;border-radius:8px;border:1px solid var(--line);color:var(--text)" href="#${prev.id}">← ${prev.title}</a>`:''}</div>
+    <div>${next?`<a class="btn" style="text-decoration:none;display:inline-block;padding:8px 14px;border-radius:8px;background:var(--accent2);color:#fff" href="#${next.id}">${next.title} →</a>`:`<a href="#cheatsheet" style="text-decoration:none;display:inline-block;padding:8px 14px;border-radius:8px;background:var(--accent2);color:#fff">Cheatsheet →</a>`}</div></div>`));
+}
+
+function route(){
+  const id=(location.hash||'#home').slice(1);
+  const main=$('#main');
+  if(id==='cheatsheet'){ main.innerHTML=Z(CHEAT); }
+  else if(MODS.some(m=>m.id===id)){ renderModule(MODS.find(m=>m.id===id)); }
+  else { main.innerHTML=renderHome(); }
+  const act=MODS.some(m=>m.id===id)||id==='cheatsheet'?id:'home';
+  renderNav(act); highlight(); window.scrollTo(0,0);
+  $('#nav').classList.remove('open');
+}
+window.addEventListener('hashchange',route);
+$('#menuBtn').onclick=()=>$('#nav').classList.toggle('open');
+route();
+</script>
+</body>
+</html>

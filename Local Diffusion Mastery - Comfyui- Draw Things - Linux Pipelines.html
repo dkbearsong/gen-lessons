@@ -1,0 +1,2974 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local Diffusion Mastery — ComfyUI, Draw Things &amp; Linux Pipelines</title>
+<style>
+  :root {
+    --bg: #f7f8fb;
+    --surface: #ffffff;
+    --surface-alt: #f0f2f7;
+    --surface-elevated: #ffffff;
+    --border: #dde2ec;
+    --border-strong: #c5cddc;
+    --text: #161b26;
+    --text-secondary: #424c60;
+    --text-muted: #657087;
+    --accent: #2f54eb;
+    --accent-soft: #eef2ff;
+    --accent-hover: #2140c7;
+    --teal: #0d9488;
+    --teal-soft: #f0fdfa;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --rose: #be123c;
+    --rose-soft: #fff1f2;
+    --emerald: #047857;
+    --emerald-soft: #ecfdf5;
+    --code-bg: #111827;
+    --code-text: #e5e7eb;
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sidebar-w: 292px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0c1018;
+    --surface: #131926;
+    --surface-alt: #1b2435;
+    --surface-elevated: #172031;
+    --border: #263148;
+    --border-strong: #374666;
+    --text: #eef2ff;
+    --text-secondary: #c2cce0;
+    --text-muted: #8c9ab5;
+    --accent: #6c8cff;
+    --accent-soft: rgba(108, 140, 255, 0.14);
+    --accent-hover: #8aa3ff;
+    --teal: #2dd4bf;
+    --teal-soft: rgba(45, 212, 191, 0.12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.12);
+    --rose: #fb7185;
+    --rose-soft: rgba(251, 113, 133, 0.12);
+    --emerald: #34d399;
+    --emerald-soft: rgba(52, 211, 153, 0.12);
+    --code-bg: #090d14;
+    --code-text: #e2e8f0;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 26px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+  }
+
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    transition: transform 0.25s ease;
+  }
+
+  .sidebar-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .brand-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #2f54eb, #0d9488);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .progress-wrap {
+    margin-top: 12px;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+  .progress-track {
+    height: 7px;
+    background: var(--surface-alt);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--teal));
+    transition: width 0.35s ease;
+    border-radius: 999px;
+  }
+
+  .nav-group {
+    padding: 12px 12px 4px;
+  }
+  .nav-group-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding: 0 10px 6px;
+  }
+  .nav-btn {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: background 0.15s ease, color 0.15s ease;
+    margin-bottom: 2px;
+    font-family: inherit;
+  }
+  .nav-btn:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+  .nav-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .nav-index {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .nav-btn.active .nav-index {
+    background: var(--accent);
+    color: #fff;
+  }
+  .nav-btn.done .nav-index {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+  }
+  .nav-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .menu-toggle {
+    display: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .crumb {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-emerald {
+    background: var(--emerald);
+    color: #fff;
+    border-color: var(--emerald);
+  }
+  .btn-emerald:hover { filter: brightness(0.95); }
+
+  .content {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+
+  .view-panel { display: none; animation: fadeIn 0.2s ease; }
+  .view-panel.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typography & Hero */
+  .module-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .module-kicker.lab {
+    color: var(--teal);
+    background: var(--teal-soft);
+  }
+  h1 {
+    font-size: clamp(26px, 3.2vw, 34px);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    margin: 0 0 12px;
+  }
+  h2 {
+    font-size: 21px;
+    letter-spacing: -0.015em;
+    margin: 28px 0 10px;
+    line-height: 1.3;
+  }
+  h3 {
+    font-size: 16.5px;
+    margin: 20px 0 8px;
+    line-height: 1.35;
+  }
+  p { margin: 0 0 14px; color: var(--text-secondary); }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; color: var(--text-secondary); }
+  li { margin-bottom: 7px; }
+  strong { color: var(--text); }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+    background: var(--surface-alt);
+    color: var(--text);
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+
+  .lead {
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    margin-bottom: 22px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow-sm);
+    margin: 18px 0;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .badge.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .badge.teal { background: var(--teal-soft); color: var(--teal); border-color: transparent; }
+  .badge.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+  .badge.rose { background: var(--rose-soft); color: var(--rose); border-color: transparent; }
+  .badge.emerald { background: var(--emerald-soft); color: var(--emerald); border-color: transparent; }
+
+  .callout {
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin: 16px 0;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+  .callout p { color: var(--text); margin-bottom: 6px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+  .callout.tip { border-left-color: var(--teal); background: var(--teal-soft); }
+  .callout.danger { border-left-color: var(--rose); background: var(--rose-soft); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .stat-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  .stat-value { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 4px; }
+  .stat-note { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 16px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.8px;
+    background: var(--surface);
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-alt);
+    font-weight: 700;
+    color: var(--text);
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* Code Blocks */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 12.8px;
+    line-height: 1.55;
+    margin: 12px 0;
+    position: relative;
+  }
+  pre code {
+    background: transparent;
+    border: none;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+  .code-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    padding: 6px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 14px;
+  }
+  .code-bar + pre {
+    margin-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border: 1px solid var(--border);
+    border-top: none;
+  }
+
+  /* Interactive Controls */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .control-group label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+  }
+  .control-group label span.val {
+    color: var(--accent);
+    font-family: var(--font-mono);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  select, input[type="text"], textarea {
+    font-family: inherit;
+    font-size: 13.5px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+  }
+  select:focus, input[type="text"]:focus, textarea:focus {
+    outline: 2px solid var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  /* Canvas visuals */
+  .viz-canvas-wrap {
+    background: var(--code-bg);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .viz-canvas-wrap canvas {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    display: block;
+  }
+  .viz-caption {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* Bar breakdown */
+  .bar-stack {
+    display: flex;
+    height: 22px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    margin: 10px 0;
+  }
+  .bar-seg {
+    height: 100%;
+    transition: width 0.25s ease;
+  }
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* Tabs inside cards */
+  .tab-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* SVG node graph interactive */
+  .svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+  .comfy-node {
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+  .comfy-node:hover { filter: brightness(1.06); }
+  .comfy-node.selected rect.node-frame {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+
+  /* Quiz & Checkpoints */
+  .quiz-q {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .quiz-q-title {
+    font-weight: 700;
+    font-size: 14.8px;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .quiz-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 7px;
+    cursor: pointer;
+    background: var(--surface);
+    transition: all 0.15s ease;
+    font-size: 13.8px;
+    color: var(--text-secondary);
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+  }
+  .quiz-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .quiz-opt.correct { border-color: var(--emerald); background: var(--emerald-soft); color: var(--text); font-weight: 600; }
+  .quiz-opt.wrong { border-color: var(--rose); background: var(--rose-soft); color: var(--text); }
+  .quiz-opt:disabled { cursor: default; opacity: 0.96; }
+  .quiz-feedback {
+    margin-top: 8px;
+    font-size: 13.5px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    display: none;
+    line-height: 1.55;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok { background: var(--emerald-soft); color: var(--text); border-left: 3px solid var(--emerald); }
+  .quiz-feedback.bad { background: var(--rose-soft); color: var(--text); border-left: 3px solid var(--rose); }
+
+  /* Checklist */
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    margin-bottom: 7px;
+    background: var(--surface-alt);
+    font-size: 13.8px;
+    cursor: pointer;
+  }
+  .check-item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--emerald);
+    cursor: pointer;
+  }
+
+  .hint-box {
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: var(--amber-soft);
+    border-left: 3px solid var(--amber);
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    display: none;
+    color: var(--text);
+  }
+  .hint-box.show { display: block; }
+
+  /* Bottom module footer nav */
+  .module-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 34px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--code-bg);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Responsive */
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 35;
+  }
+  @media (max-width: 900px) {
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      transform: translateX(-100%);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop.open { display: block; }
+    .menu-toggle { display: inline-flex; }
+    .content { padding: 20px 16px 56px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-badge">LD</div>
+        <div>Local Diffusion Mastery</div>
+      </div>
+      <div class="brand-sub">ComfyUI • Draw Things • Linux GPU</div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span>Course Progress</span>
+          <span id="progressLabel">0 / 15 Complete</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Core Curriculum</div>
+      <button class="nav-btn active" data-view="m1"><span class="nav-index">1</span><span class="nav-text">Latent Diffusion &amp; Flow Matching</span></button>
+      <button class="nav-btn" data-view="m2"><span class="nav-index">2</span><span class="nav-text">Samplers, CFG, Precision &amp; VRAM</span></button>
+      <button class="nav-btn" data-view="m3"><span class="nav-index">3</span><span class="nav-text">Prompting, LoRAs &amp; ControlNet</span></button>
+      <button class="nav-btn" data-view="m4"><span class="nav-index">4</span><span class="nav-text">Img2Img, Inpaint &amp; Outpaint</span></button>
+      <button class="nav-btn" data-view="m5"><span class="nav-index">5</span><span class="nav-text">Image-to-Video &amp; Temporal Models</span></button>
+      <button class="nav-btn" data-view="m6"><span class="nav-index">6</span><span class="nav-text">Draw Things on Apple Silicon</span></button>
+      <button class="nav-btn" data-view="m7"><span class="nav-index">7</span><span class="nav-text">ComfyUI &amp; Linux Integration</span></button>
+      <button class="nav-btn" data-view="m8"><span class="nav-index">8</span><span class="nav-text">Upscaling &amp; Diagnostics</span></button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Applied Scenario Labs</div>
+      <button class="nav-btn" data-view="lab1"><span class="nav-index">L1</span><span class="nav-text">The Blown-Out Product Shoot</span></button>
+      <button class="nav-btn" data-view="lab2"><span class="nav-index">L2</span><span class="nav-text">Day-to-Dusk Architectural Shift</span></button>
+      <button class="nav-btn" data-view="lab3"><span class="nav-index">L3</span><span class="nav-text">Damaged Painting Restoration</span></button>
+      <button class="nav-btn" data-view="lab4"><span class="nav-index">L4</span><span class="nav-text">16 GB VRAM Wildlife Drone Clip</span></button>
+      <button class="nav-btn" data-view="lab5"><span class="nav-index">L5</span><span class="nav-text">Secure Mac-to-Linux Pipeline</span></button>
+      <button class="nav-btn" data-view="lab6"><span class="nav-index">L6</span><span class="nav-text">Mystery Output Autopsy</span></button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Final Assessment</div>
+      <button class="nav-btn" data-view="quiz"><span class="nav-index">Q</span><span class="nav-text">15-Question Mastery Quiz</span></button>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-sm" id="themeToggle" style="flex:1;">Dark Mode</button>
+      <button class="btn btn-sm" id="resetProgressBtn">Reset</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle">Menu</button>
+        <div class="crumb" id="topbarCrumb">Module 1 of 8 — Foundations</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" id="prevTopBtn">&larr; Prev</button>
+        <button class="btn btn-primary btn-sm" id="nextTopBtn">Next &rarr;</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ==================== MODULE 1 ==================== -->
+      <section class="view-panel active" id="view-m1">
+        <span class="module-kicker">Module 1 &bull; Foundations</span>
+        <h1>How Local Diffusion &amp; Flow Matching Actually Work</h1>
+        <p class="lead">To troubleshoot broken renders, design complex ComfyUI graphs, and tune Draw Things on Apple Silicon without guessing, you need a complete mechanical model of what happens inside your GPU or Unified Memory from the moment you hit <strong>Generate</strong> until the final PNG or MP4 appears.</p>
+
+        <h2>1. Why Models Never Draw Directly in Pixel Space</h2>
+        <p>A standard <code>1024 &times; 1024</code> RGB image contains <code>1,048,576</code> pixels multiplied by 3 color channels—over <strong>3.14 million individual numbers</strong>. Running an iterative neural network that predicts updates for three million values twenty to forty times in a row would consume enormous memory and compute, mostly wasted on tiny high-frequency pixel variations that humans barely notice.</p>
+        <p>Modern local generators therefore operate as <strong>Latent Diffusion Models</strong> (or latent Flow Matching models). A separate neural network called a <strong>Variational Autoencoder (VAE)</strong> compresses the image into a dense mathematical representation called a <strong>latent tensor</strong> before denoising happens, and then decompresses that latent back into visible RGB pixels at the very end.</p>
+        <ul>
+          <li><strong>Spatial compression factor:</strong> Most image VAEs (SD 1.5, SDXL, Flux) compress width and height by a factor of <code>8</code> each. A <code>1024 &times; 1024</code> image shrinks spatially to <code>128 &times; 128</code>—a <strong>64&times; reduction</strong> in spatial locations.</li>
+          <li><strong>Channel depth:</strong> In place of 3 RGB channels, each latent location holds a richer feature vector: <code>4</code> channels in SD 1.5 and SDXL, or <code>16</code> channels in newer architectures such as Flux and SD3.5. Even with 16 channels, the tensor contains <code>128 &times; 128 &times; 16 = 262,144</code> values instead of 3.14 million—a 12&times; smaller workspace with far stronger semantic organization.</li>
+          <li><strong>Why the VAE is a common failure point:</strong> Because the denoiser never sees raw pixels, <em>all</em> fine color calibration, crisp micro-texture, and legible small text must survive the round-trip through the VAE. Using the wrong VAE for a checkpoint produces washed-out gray images or garbled color channels; running a 16-bit floating-point VAE that overflows on high-contrast latents produces a solid black frame at the final step.</li>
+        </ul>
+
+        <div class="svg-wrap" aria-label="Latent diffusion architecture pipeline diagram">
+          <svg viewBox="0 0 860 220" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <!-- Prompt Box -->
+            <rect x="14" y="24" width="150" height="62" rx="10" fill="#eef2ff" stroke="#2f54eb" stroke-width="2"/>
+            <text x="89" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">Text Prompt</text>
+            <text x="89" y="69" text-anchor="middle" font-size="11" fill="#3b5bdb">Positive + Negative</text>
+
+            <!-- Text Encoder -->
+            <line x1="164" y1="55" x2="206" y2="55" stroke="#64748b" stroke-width="2" marker-end="url(#arr1)"/>
+            <rect x="210" y="20" width="175" height="70" rx="10" fill="#ffffff" stroke="#2f54eb" stroke-width="2"/>
+            <text x="297" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#161b26">Text Encoder(s)</text>
+            <text x="297" y="63" text-anchor="middle" font-size="11" fill="#424c60">CLIP / T5-XXL / Qwen-VL</text>
+            <text x="297" y="79" text-anchor="middle" font-size="10.5" fill="#657087">Converts words &rarr; token vectors</text>
+
+            <!-- Random Noise -->
+            <rect x="14" y="132" width="150" height="64" rx="10" fill="#f0f2f7" stroke="#64748b" stroke-width="2" stroke-dasharray="5,3"/>
+            <text x="89" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#161b26">Pure Noise Latent</text>
+            <text x="89" y="177" text-anchor="middle" font-size="11" fill="#424c60">Seed &rarr; 128&times;128&times;C</text>
+
+            <!-- Optional Img2Img Encode -->
+            <path d="M 164 164 L 288 164" stroke="#64748b" stroke-width="2" marker-end="url(#arr1)"/>
+
+            <!-- Denoising Loop -->
+            <line x1="297" y1="90" x2="365" y2="122" stroke="#2f54eb" stroke-width="2" marker-end="url(#arr1)"/>
+            <text x="345" y="102" font-size="10.5" font-weight="600" fill="#2f54eb">Conditioning</text>
+
+            <rect x="292" y="118" width="248" height="88" rx="12" fill="#f0fdfa" stroke="#0d9488" stroke-width="2.5"/>
+            <text x="416" y="143" text-anchor="middle" font-size="13.5" font-weight="800" fill="#115e59">Iterative Denoiser Loop (N Steps)</text>
+            <text x="416" y="162" text-anchor="middle" font-size="11.5" fill="#0f766e">U-Net (SD 1.5/XL) or DiT (Flux/Wan/LTX)</text>
+            <text x="416" y="180" text-anchor="middle" font-size="10.5" fill="#424c60">Predicts noise (&epsilon;) or velocity (v)</text>
+            <text x="416" y="195" text-anchor="middle" font-size="10.5" fill="#424c60">Sampler steps latent toward data manifold</text>
+            <!-- Loop back arrow -->
+            <path d="M 520 120 C 520 92, 390 92, 390 115" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr1)"/>
+            <text x="455" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#0d9488">Repeat t = T &rarr; 0</text>
+
+            <!-- VAE Decoder -->
+            <line x1="540" y1="162" x2="588" y2="162" stroke="#64748b" stroke-width="2" marker-end="url(#arr1)"/>
+            <rect x="592" y="128" width="128" height="68" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+            <text x="656" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">VAE Decoder</text>
+            <text x="656" y="173" text-anchor="middle" font-size="11" fill="#b45309">128&times;128&times;C &rarr; 8&times;</text>
+            <text x="656" y="187" text-anchor="middle" font-size="10.5" fill="#b45309">RGB Pixels</text>
+
+            <!-- Final Image -->
+            <line x1="720" y1="162" x2="754" y2="162" stroke="#64748b" stroke-width="2" marker-end="url(#arr1)"/>
+            <rect x="758" y="128" width="88" height="68" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+            <text x="802" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">Output</text>
+            <text x="802" y="176" text-anchor="middle" font-size="11" fill="#047857">1024&times;1024</text>
+          </svg>
+        </div>
+
+        <h2>2. DDPM Noise Prediction vs. Rectified Flow Matching</h2>
+        <p>When people say "diffusion model," they are usually referring to one of two closely related mathematical formulations that move a tensor from random Gaussian noise to a structured image:</p>
+        <div class="grid-2">
+          <div class="card" style="margin:0;">
+            <div class="card-header">
+              <h3 style="margin:0;">Classical Diffusion (DDPM / EDM)</h3>
+              <span class="badge">SD 1.5, SDXL</span>
+            </div>
+            <p>During training, noise is added along a curved variance schedule until the image dissolves into pure static. At inference time, the U-Net looks at the noisy latent at timestep <code>t</code> and predicts <strong>which noise (&epsilon;) was added</strong>. The sampler subtracts a calculated portion of that predicted noise, following a curved trajectory back to clean data.</p>
+            <p><strong>Practical impact:</strong> Typically requires 20–35 steps with higher-order solvers like DPM++ 2M Karras to traverse the curved path cleanly without accumulating discretization errors.</p>
+          </div>
+          <div class="card" style="margin:0;">
+            <div class="card-header">
+              <h3 style="margin:0;">Flow Matching (Rectified Flow)</h3>
+              <span class="badge accent">Flux, Wan 2.2, LTX-2.5</span>
+            </div>
+            <p>Instead of following a curved variance-preserving path, Flow Matching interpolates along a <strong>straight line</strong> between pure noise <code>x₀</code> and the real image latent <code>x₁</code>: <code>xₜ = (1 − t)x₀ + t·x₁</code>. The Diffusion Transformer (DiT) predicts the constant <strong>velocity vector</strong> pointing directly toward the clean image.</p>
+            <p><strong>Practical impact:</strong> Because straight paths have zero curvature error, simple deterministic solvers like <code>Euler</code> work exceptionally well, and distilled variants can produce clean images in as few as 4–8 steps.</p>
+          </div>
+        </div>
+
+        <h2>3. U-Net vs. Diffusion Transformer (DiT / MMDiT)</h2>
+        <p><strong>U-Net (Convolutional backbone):</strong> Classic Stable Diffusion architectures downsample the latent tensor through a series of convolutional layers, inject text conditioning via <em>cross-attention</em> at multiple scales, and upsample back out with skip connections. Convolutions excel at local texture and run fast on modest hardware, but struggle with global spatial reasoning (for instance, keeping exact left-versus-right object relationships or spelling multi-word text).</p>
+        <p><strong>DiT &amp; MMDiT (Transformer backbone):</strong> Modern image and video models slice the latent into small patches (just like tokens in a language model) and process <strong>both text tokens and image/video patches together</strong> using joint self-attention (Multimodal DiT). Every patch can attend directly to every word in your prompt and every other patch across the frame—or across frames in video models. This is why Flux, Qwen Image, Wan, and LTX understand complex natural-language sentences, spatial layout, lighting physics, and typography dramatically better than SD 1.5.</p>
+
+        <h2>4. Text Encoders: Why Models Have Multiple Files Now</h2>
+        <p>Older all-in-one checkpoints bundled the text encoder, denoiser, and VAE into a single <code>.safetensors</code> file. Modern modular pipelines split them because the language model encoder is often huge on its own:</p>
+        <ul>
+          <li><strong>CLIP (ViT-L / OpenCLIP ViT-G):</strong> Trained on image–caption pairs. Fast and lightweight, understands visual tags, artist styles, and aesthetics, but truncates prompts after 77 tokens (unless chunked) and struggles with grammar or spatial negation ("a red mug <em>beside</em> a blue book, not on top of it").</li>
+          <li><strong>T5-XXL (4.7B parameters):</strong> A full encoder-only language model used alongside CLIP in Flux and SD3.5. It reads long, natural-language sentences up to hundreds of tokens and preserves spatial relations and text strings accurately—at the cost of ~9.5 GB in FP16 (which is why quantizing T5 to <code>fp8_e4m3fn</code> is a standard VRAM optimization).</li>
+          <li><strong>Vision-Language Encoders (Qwen-VL / Gemma):</strong> Used in newer image and video pipelines (such as HunyuanVideo 1.5 and LTX-2.5) to unify rich natural-language instruction following with visual grounding for editing and video conditioning.</li>
+        </ul>
+
+        <!-- Interactive Lab Widget 1 -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Interactive Simulator: Latent Denoising &amp; Trajectory Geometry</h3>
+            <span class="badge teal">Live Canvas Simulation</span>
+          </div>
+          <p style="font-size:13.8px;margin-bottom:14px;">Scrub through the denoising loop below to inspect how random Gaussian noise converges into a structured subject, and switch between <strong>Rectified Flow</strong> (straight velocity path) and <strong>DDPM</strong> (curved noise schedule). Push <strong>CFG Scale</strong> past 10 to observe the real mathematical cause of "burnt/fried" artifacts: the vector difference between conditional and unconditional predictions overshoots the valid latent range.</p>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="simStep">Denoising Step <span class="val" id="simStepVal">0 / 24</span></label>
+              <input type="range" id="simStep" min="0" max="24" value="6">
+            </div>
+            <div class="control-group">
+              <label for="simCfg">CFG Scale <span class="val" id="simCfgVal">6.0</span></label>
+              <input type="range" id="simCfg" min="1" max="18" step="0.5" value="6">
+            </div>
+            <div class="control-group">
+              <label for="simArch">Trajectory Model</label>
+              <select id="simArch">
+                <option value="flow">Rectified Flow (Flux / Wan / LTX)</option>
+                <option value="ddpm">Curved DDPM (SD 1.5 / SDXL)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <button class="btn btn-primary btn-sm" id="simPlayBtn">Play Denoising Loop</button>
+            <button class="btn btn-sm" id="simResetBtn">Reset to Step 0</button>
+          </div>
+          <div class="grid-2" style="margin:0;">
+            <div class="viz-canvas-wrap">
+              <canvas id="denoiseCanvas" width="320" height="240"></canvas>
+              <div class="viz-caption" id="denoiseCaption">Latent preview — early noise dominates global layout.</div>
+            </div>
+            <div class="viz-canvas-wrap">
+              <canvas id="trajCanvas" width="320" height="240"></canvas>
+              <div class="viz-caption" id="trajCaption">CFG vector: x&#x0302; = &epsilon;<sub>u</sub> + s(&epsilon;<sub>c</sub> &minus; &epsilon;<sub>u</sub>)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn btn-emerald" data-complete="m1">Mark Module 1 Complete</button>
+          <button class="btn btn-primary" data-goto="m2">Continue to Module 2: Parameters &amp; VRAM &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE 2 ==================== -->
+      <section class="view-panel" id="view-m2">
+        <span class="module-kicker">Module 2 &bull; Core Mechanics</span>
+        <h1>Samplers, Schedulers, CFG, Precision &amp; VRAM Math</h1>
+        <p class="lead">Every parameter in Draw Things or ComfyUI's <code>KSampler</code> node directly controls a numerical solver or memory layout. Understanding the difference between a <em>sampler</em> and a <em>scheduler</em>—and between floating-point exponent bits and mantissa bits—eliminates 90% of blind trial-and-error.</p>
+
+        <h2>1. Samplers vs. Noise Schedulers</h2>
+        <p>A <strong>scheduler</strong> decides <em>which noise levels (&sigma; values)</em> you visit during your steps. Most image structures lock in early (high noise), while micro-textures refine late (low noise). Schedulers like <strong>Karras</strong> or <strong>Beta</strong> spend more of your step budget at lower noise levels so skin pores, foliage, and sharp edges get extra refinement passes instead of wasting steps in pure static.</p>
+        <p>A <strong>sampler</strong> is the differential equation solver that decides <em>how to step</em> from one noise level to the next:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Sampler Family</th><th>Deterministic?</th><th>Best Use Case</th><th>Behavior to Expect</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Euler</strong></td>
+                <td>Yes (ODE)</td>
+                <td>Flux, Wan, LTX-2.5, distilled models</td>
+                <td>Takes one clean gradient step per iteration. Fast, reproducible with the same seed, ideal for straight Flow Matching trajectories.</td>
+              </tr>
+              <tr>
+                <td><strong>Euler Ancestral (Euler a)</strong></td>
+                <td>No (SDE)</td>
+                <td>Creative exploration on SD 1.5 / SDXL</td>
+                <td>Injects fresh random noise back after each step. The image never strictly "converges"—step 30 can look meaningfully different from step 20.</td>
+              </tr>
+              <tr>
+                <td><strong>DPM++ 2M</strong></td>
+                <td>Yes (ODE)</td>
+                <td>Daily workhorse for SDXL &amp; SD 1.5</td>
+                <td>Second-order multistep solver that remembers the previous step's slope, converging cleanly in 20–28 steps with zero extra model evaluations.</td>
+              </tr>
+              <tr>
+                <td><strong>DPM++ SDE / 2M SDE</strong></td>
+                <td>No (SDE)</td>
+                <td>Photorealism with organic grain</td>
+                <td>Stochastic noise injection boosts natural texture variety (skin, fabric, film grain), but takes roughly twice as long per step on pure SDE variants.</td>
+              </tr>
+              <tr>
+                <td><strong>UniPC</strong></td>
+                <td>Yes (ODE)</td>
+                <td>Fast SDXL &amp; video models</td>
+                <td>Unified predictor-corrector solver that produces coherent compositions in relatively few steps (12–20).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>2. Classifier-Free Guidance (CFG) &amp; Guidance Distillation</h2>
+        <p>During standard generation, the model runs <strong>twice per step</strong>: once with your positive prompt (producing conditional prediction <code>&epsilon;<sub>c</sub></code>) and once with your negative prompt or empty string (producing unconditional prediction <code>&epsilon;<sub>u</sub></code>). It then extrapolates along the direction that moves away from the generic image and toward your prompt:</p>
+        <pre><code>final_prediction = unconditional + CFG * (conditional - unconditional)</code></pre>
+        <ul>
+          <li><strong>Why high CFG ruins images:</strong> When <code>CFG = 1.0</code>, the unconditional term cancels out and you follow only the prompt direction gently. At <code>CFG = 5.0–7.5</code> (typical for SDXL), you gain strong prompt adherence. Pushing to <code>12.0+</code> multiplies the difference vector so aggressively that latent values exceed normal bounds, causing clipped highlights, neon edges, dark halos, and stiff plastic textures.</li>
+          <li><strong>Why negative prompts stop working at CFG = 1.0:</strong> Look at the equation above—when <code>CFG = 1.0</code>, <code>unconditional</code> cancels out completely! Guidance-distilled models (such as Flux.1 Dev, Flux.2/3, and distilled turbo models) bake the CFG extrapolation effect directly into the model weights during training, so you leave sampler CFG at <code>1.0</code> (or <code>1.0–1.5</code>) and use a separate <em>Guidance / FluxGuidance</em> value (usually <code>2.5–3.5</code>) if exposed. On those models, typing long negative prompts does nothing unless you use an alternative guidance node.</li>
+        </ul>
+
+        <h2>3. Numerical Precision &amp; Quantization (FP32, BF16, FP16, FP8, GGUF)</h2>
+        <p>Every weight in a neural network is a floating-point number divided into three parts: a <strong>sign bit</strong>, <strong>exponent bits</strong> (which determine the <em>dynamic range</em>—how huge or tiny a number can be before overflowing to <code>Inf/NaN</code> or underflowing to zero), and <strong>mantissa bits</strong> (which determine fine-grained <em>precision</em>).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Format</th><th>Bits</th><th>Memory per 1B params</th><th>Why It Matters Practically</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>FP32</strong></td><td>32 (8 exp, 23 mant)</td><td>~4.0 GB</td><td>Reference math precision. Rarely needed for inference except sensitive VAEs or debugging NaNs.</td></tr>
+              <tr><td><strong>BF16 (bfloat16)</strong></td><td>16 (8 exp, 7 mant)</td><td>~2.0 GB</td><td>Same huge exponent range as FP32—almost never overflows to black images. Gold standard on NVIDIA RTX 30/40/50 and Apple Silicon modern kernels.</td></tr>
+              <tr><td><strong>FP16</strong></td><td>16 (5 exp, 10 mant)</td><td>~2.0 GB</td><td>Slightly sharper decimal precision than BF16, but much narrower dynamic range. Can overflow on certain DiTs or VAEs (causing black frames) without upcasting.</td></tr>
+              <tr><td><strong>FP8 E4M3FN</strong></td><td>8 (4 exp, 3 mant)</td><td>~1.0 GB</td><td>Standard weight quantization for Flux, Wan, and T5-XXL. Cuts VRAM roughly in half with minimal visual degradation.</td></tr>
+              <tr><td><strong>FP8 E5M2</strong></td><td>8 (5 exp, 2 mant)</td><td>~1.0 GB</td><td>Wider exponent range than E4M3, less decimal precision. Mostly used for gradients or models prone to outlier spikes.</td></tr>
+              <tr><td><strong>GGUF Q4 / Q8 / 4-bit S</strong></td><td>4–8 (block-quant)</td><td>~0.55–1.1 GB</td><td>Groups weights into small blocks with shared scale factors. Lets huge 12B–22B models fit on 8–16 GB GPUs or Macs (Draw Things' <em>8-bit S</em> &amp; <em>SpinQuant 4-bit</em> use Apple Silicon optimized kernels for 1.5–2&times; speedups).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Interactive Lab Widget 2 -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Interactive Calculator: VRAM &amp; Unified Memory Budget</h3>
+            <span class="badge accent">Real-Time Estimator</span>
+          </div>
+          <p style="font-size:13.8px;margin-bottom:14px;">Remember: model file size is <strong>not</strong> total memory usage. During generation you must hold the denoiser weights, text encoder(s), intermediate attention activations (which explode with resolution and video frame count), and the VAE decoder.</p>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="vmModel">Model Architecture</label>
+              <select id="vmModel">
+                <option value="sdxl">SDXL (3.5B total, CLIP)</option>
+                <option value="flux12">Flux Dev / 12B DiT (+ T5-XXL)</option>
+                <option value="fluxk">Flux [klein] / Compact DiT (5B–6B)</option>
+                <option value="wan14">Wan 2.2 I2V 14B (Video)</option>
+                <option value="ltx22">LTX-2.5 22B (Video + Audio)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="vmQuant">Weight Quantization</label>
+              <select id="vmQuant">
+                <option value="bf16">BF16 / FP16 (2 bytes/param)</option>
+                <option value="fp8" selected>FP8 / 8-bit S (1 byte/param)</option>
+                <option value="q4">GGUF Q4 / 4-bit SpinQuant (~0.62 B)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="vmRes">Output Resolution</label>
+              <select id="vmRes">
+                <option value="0.5">832 &times; 480 (480p Video / Draft)</option>
+                <option value="1" selected>1024 &times; 1024 (1 MP Image)</option>
+                <option value="0.92">1280 &times; 720 (720p HD Video)</option>
+                <option value="2.25">1536 &times; 1536 (High-Res Image)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="vmFrames">Frame Count (1 = Image) <span class="val" id="vmFramesVal">1</span></label>
+              <input type="range" id="vmFrames" min="1" max="121" step="4" value="1">
+            </div>
+          </div>
+          <div class="bar-stack" id="vmBar"></div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="dot" style="background:#2f54eb;"></span>Denoiser Weights (<span id="legW">0</span> GB)</span>
+            <span class="legend-item"><span class="dot" style="background:#0d9488;"></span>Text Encoder (<span id="legT">0</span> GB)</span>
+            <span class="legend-item"><span class="dot" style="background:#d97706;"></span>Activations &amp; KV (<span id="legA">0</span> GB)</span>
+            <span class="legend-item"><span class="dot" style="background:#be123c;"></span>VAE + Overhead (<span id="legV">0</span> GB)</span>
+          </div>
+          <div class="grid-3" style="margin-top:14px;">
+            <div class="stat-card">
+              <div class="stat-label">Peak Working Memory</div>
+              <div class="stat-value" id="vmTotal">0.0 GB</div>
+              <div class="stat-note">Un-offloaded single-GPU peak</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Recommended GPU / Mac</div>
+              <div class="stat-value" id="vmTier">—</div>
+              <div class="stat-note" id="vmTierNote"></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">With Dynamic Offload</div>
+              <div class="stat-value" id="vmOffload">0.0 GB</div>
+              <div class="stat-note">Streams text encoder &amp; VAE via RAM</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m1">&larr; Module 1</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="m2">Mark Module 2 Complete</button>
+            <button class="btn btn-primary" data-goto="m3">Module 3: Control &amp; LoRAs &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE 3 ==================== -->
+      <section class="view-panel" id="view-m3">
+        <span class="module-kicker">Module 3 &bull; Conditioning &amp; Control</span>
+        <h1>Prompting, LoRAs, ControlNet &amp; Reference Adapters</h1>
+        <p class="lead">Text prompts describe <em>what</em> you want, but words alone are ambiguous about exact camera framing, limb angles, brand typography, or character likeness. Local tools solve this by injecting structured conditioning signals alongside the text encoder.</p>
+
+        <h2>1. Prompting Differs Fundamentally by Model Family</h2>
+        <ul>
+          <li><strong>Tag-driven models (SD 1.5, SDXL, anime/Pony checkpoints):</strong> Trained heavily on short descriptive captions and booru-style tags. Composing prompts as comma-separated visual descriptors with explicit weighting like <code>(golden hour rim light:1.25)</code> works well. Quality boosters (<code>sharp focus, DSLR</code>) bias the distribution away from blurry training images.</li>
+          <li><strong>Natural-language DiT models (Flux, Qwen Image, Wan, LTX-2.5):</strong> Because T5-XXL and modern LLM encoders understand syntax and causality, stuffing random buzzwords like <em>"masterpiece, 8k, trending on artstation"</em> actively degrades natural lighting and composition. Instead, write like a cinematographer or art director: specify the <strong>subject, physical material, lighting source and direction, lens/camera angle, background depth, and exact quoted text</strong> (e.g., <code>a matte ceramic mug labeled "CARY ROASTERS"</code>).</li>
+        </ul>
+
+        <h2>2. How LoRAs (Low-Rank Adaptation) Modify a Base Model</h2>
+        <p>Full fine-tuning saves an entire new copy of a 6–24 GB checkpoint. A <strong>LoRA</strong> leaves the original base weights <code>W</code> frozen and trains two much smaller low-rank matrices, <code>A</code> and <code>B</code>, whose product approximates the weight update: <code>W<sub>final</sub> = W + (alpha / rank) &middot; (B &times; A) &times; strength</code>.</p>
+        <ul>
+          <li><strong>Rank (<code>dim</code>):</strong> Controls how much representational capacity the adapter has. Style LoRAs or narrow objects often fit in Rank 16–32 (~50–200 MB); broad anatomical or multi-concept adapters use Rank 64–128.</li>
+          <li><strong>Strength &amp; Stacking:</strong> Start a single LoRA at <code>0.7–0.9</code> rather than blindly leaving it at <code>1.0</code>. When stacking two or three LoRAs (for example, Character + Lighting Style + Camera Lens), their weight deltas add together and can destabilize the model—reduce each individual weight (e.g., <code>0.7 + 0.45 + 0.4</code>) so total perturbation stays balanced.</li>
+          <li><strong>Trigger words &amp; architecture match:</strong> A LoRA trained on SDXL alters SDXL's exact layer dimensions and will either error out or silently produce garbage on Flux or SD 1.5. Trigger words act as the learned "handle" in the text encoder's embedding space that activates the new concept.</li>
+        </ul>
+
+        <h2>3. ControlNet, Preprocessors &amp; Start/End Step Scheduling</h2>
+        <p>Every ControlNet workflow has two distinct parts that beginners frequently mix up: the <strong>Preprocessor</strong> (a small computer-vision tool that converts your reference photo into a control map—for example, extracting white wireframe edges or a grayscale depth gradient) and the <strong>ControlNet Model</strong> (the adapter weights that steer the diffusion model using that map).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Control Type</th><th>Extracted Map</th><th>What It Locks</th><th>What Stays Free to Change</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Canny / Lineart</strong></td><td>High-contrast edge outlines</td><td>Exact silhouettes, architecture, crisp contours</td><td>Surface materials, lighting direction, palette, weather</td></tr>
+              <tr><td><strong>Depth (Depth Anything)</strong></td><td>Grayscale near-to-far gradient</td><td>3D spatial layout, camera perspective, foreground/background separation</td><td>Surface detail, small textures, reflections, style</td></tr>
+              <tr><td><strong>OpenPose / DWPose</strong></td><td>Stick-figure skeleton + hands/face</td><td>Exact body posture, hand gesture, head tilt</td><td>Clothing, character identity, body proportions (mildly), setting</td></tr>
+              <tr><td><strong>Tile / Blur</strong></td><td>Downsampled / softened image</td><td>Local color patches and gross structure</td><td>Adds ultra-high-resolution detail during upscaling</td></tr>
+              <tr><td><strong>IP-Adapter / Moodboard</strong></td><td>CLIP/SigCLIP visual embedding</td><td>Style, color mood, or subject likeness without strict geometry</td><td>Composition and pose remain completely flexible</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Interactive ControlNet Step Schedule Visualizer -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Interactive Guide: ControlNet Step-Schedule Window</h3>
+            <span class="badge accent">Guidance Timing</span>
+          </div>
+          <p style="font-size:13.8px;margin-bottom:14px;">The biggest secret to natural-looking ControlNet outputs is <strong>ending guidance early</strong>. Because global layout locks during the first 35–60% of denoising, turning ControlNet off for the final steps lets the base model synthesize natural shadows, reflections, hair strands, and textures instead of tracing rigid edges.</p>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="cnStart">Start Percent <span class="val" id="cnStartVal">0%</span></label>
+              <input type="range" id="cnStart" min="0" max="80" step="5" value="0">
+            </div>
+            <div class="control-group">
+              <label for="cnEnd">End Percent <span class="val" id="cnEndVal">65%</span></label>
+              <input type="range" id="cnEnd" min="15" max="100" step="5" value="65">
+            </div>
+            <div class="control-group">
+              <label for="cnWeight">Strength <span class="val" id="cnWeightVal">0.75</span></label>
+              <input type="range" id="cnWeight" min="0.1" max="1.3" step="0.05" value="0.75">
+            </div>
+          </div>
+          <div style="position:relative;height:36px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:10px 0;">
+            <div id="cnActiveBar" style="position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),var(--teal));opacity:0.85;transition:all 0.2s ease;"></div>
+            <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;height:100%;padding:0 12px;font-size:11.5px;font-weight:700;color:var(--text);">
+              <span>Step 0 (Pure Noise)</span>
+              <span>50% (Structure Set)</span>
+              <span>100% (Fine Detail)</span>
+            </div>
+          </div>
+          <div class="callout tip" id="cnAdvice" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m2">&larr; Module 2</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="m3">Mark Module 3 Complete</button>
+            <button class="btn btn-primary" data-goto="m4">Module 4: Img2Img &amp; Inpainting &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE 4 ==================== -->
+      <section class="view-panel" id="view-m4">
+        <span class="module-kicker">Module 4 &bull; Image Editing</span>
+        <h1>Image-to-Image, Inpainting &amp; Outpainting</h1>
+        <p class="lead">Image-to-Image (Img2Img) does not run a separate mysterious algorithm—it simply replaces the starting point of the normal denoising loop with a <em>partially noised</em> copy of your existing image.</p>
+
+        <h2>1. What Denoising Strength Actually Does</h2>
+        <p>When you pass an existing photo into Img2Img with <code>denoise = 0.45</code> on a 20-step schedule:</p>
+        <ol>
+          <li>The <strong>VAE Encoder</strong> compresses your input photo into a clean latent tensor <code>x<sub>source</sub></code>.</li>
+          <li>The scheduler calculates the exact noise level corresponding to <code>45%</code> of the trajectory and blends Gaussian noise onto <code>x<sub>source</sub></code>.</li>
+          <li>The denoiser runs <strong>only the final ~45% of steps</strong> (about 9–10 effective steps) guided by your new prompt. Because the low-frequency shapes and colors of your original photo survive beneath that noise, the model rebuilds compatible lighting, textures, and details on top of them.</li>
+        </ol>
+        <ul>
+          <li><code>0.15 – 0.30</code>: <strong>Polish &amp; Texture Recovery.</strong> Preserves faces, exact layout, and color while sharpening fabric, skin, or painterly brushstrokes (classic final pass after upscaling).</li>
+          <li><code>0.35 – 0.55</code>: <strong>Controlled Style Transfer / Relighting.</strong> Retains silhouettes and composition while shifting surface materials, color grading, or weather.</li>
+          <li><code>0.60 – 0.80</code>: <strong>Major Reinterpretation.</strong> Keeps rough spatial masses and palette while freely inventing new objects, facial features, or anatomy.</li>
+          <li><code>0.85 – 1.00</code>: <strong>Near-Full Regeneration.</strong> At <code>1.0</code>, the original latent is completely replaced by noise—functionally identical to Text-to-Image.</li>
+        </ul>
+
+        <h2>2. Inpainting: Masks, Feathering &amp; Fill Methods</h2>
+        <p>Inpainting applies Img2Img selectively inside a painted mask while keeping unmasked pixels untouched. Three subtle details separate seamless edits from obvious cut-and-paste patches:</p>
+        <ul>
+          <li><strong>Mask Feathering (Blur):</strong> A hard binary mask creates an abrupt boundary where generated lighting stops on a single pixel. Expanding (dilating) your mask by <code>8–16 px</code> and feathering/blurring the edge creates a soft transition zone where old and new textures blend naturally.</li>
+          <li><strong>Masked Fill Method:</strong> Before denoising begins inside the masked hole, you must tell the pipeline what fills that region: <em>Original</em> (keeps underlying pixels—best for modifying clothing/faces or removing small blemishes), <em>Latent Noise</em> (replaces hole with noise—best for replacing an object with something completely different in shape), or <em>Fill / Inpaint Conditioning</em> (for dedicated inpainting checkpoints that receive the unmasked context and mask channel explicitly).</li>
+          <li><strong>Crop-and-Stitch (Inpaint at Native Resolution):</strong> If you fix a small hand inside a <code>2048 &times; 2048</code> photo, running the whole image through the denoiser wastes compute and leaves the hand too tiny for the model to draw accurately. ComfyUI's crop-and-stitch nodes (and Draw Things' zoom/inpaint workflow) crop a padded square around your mask, resize that crop to <code>1024 &times; 1024</code> for the model, generate crisp detail, resize back down, and paste it seamlessly into the original.</li>
+        </ul>
+
+        <h2>3. Outpainting &amp; Fixing Color Drift</h2>
+        <p>Outpainting pads the canvas with blank border pixels, marks the new border (plus a thin <code>24–64 px</code> overlap strip of the original image) as the inpaint mask, and lets the denoiser extrapolate the scene outward. Always run the overlap strip at moderate blur so the horizon line and grain continue smoothly. Finally, because every encode&rarr;decode pass through a VAE introduces tiny contrast and saturation shifts, modern tools like Draw Things include a <strong>Color Calibration</strong> / histogram-matching step after round-trip edits or upscaling so the untouched areas stay identical to your source.</p>
+
+        <!-- Interactive Img2Img Denoise Visualizer -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Interactive Simulator: Denoising Strength &amp; Mask Feathering</h3>
+            <span class="badge teal">Live Canvas</span>
+          </div>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="i2iStrength">Denoising Strength <span class="val" id="i2iStrengthVal">0.45</span></label>
+              <input type="range" id="i2iStrength" min="0.05" max="1.0" step="0.05" value="0.45">
+            </div>
+            <div class="control-group">
+              <label for="i2iFeather">Mask Feather (px) <span class="val" id="i2iFeatherVal">16 px</span></label>
+              <input type="range" id="i2iFeather" min="0" max="40" step="2" value="16">
+            </div>
+          </div>
+          <div class="viz-canvas-wrap">
+            <canvas id="i2iCanvas" width="600" height="220"></canvas>
+            <div class="viz-caption" id="i2iCaption">Left: Original source latent &bull; Center: Injected noise level &bull; Right: Feathered masked blend</div>
+          </div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m3">&larr; Module 3</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="m4">Mark Module 4 Complete</button>
+            <button class="btn btn-primary" data-goto="m5">Module 5: Image-to-Video &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE 5 ==================== -->
+      <section class="view-panel" id="view-m5">
+        <span class="module-kicker">Module 5 &bull; Video Generation</span>
+        <h1>Image-to-Video (I2V) &amp; Temporal Diffusion Models</h1>
+        <p class="lead">Video generation adds a <strong>time axis</strong> to every latent tensor. Instead of solving a 2D spatial grid, the denoiser attends across both space and time simultaneously—and introduces new concepts like 3D causal VAEs, <code>4n + 1</code> frame math, and temporal identity drift.</p>
+
+        <h2>1. Why Video Models Require <code>4n + 1</code> Frame Counts</h2>
+        <p>If an image VAE compresses height and width by <code>8&times;</code>, a <strong>3D Causal Video VAE</strong> compresses height by <code>8&times;</code>, width by <code>8&times;</code>, <em>and time by <code>4&times;</code></em>—while keeping the very first frame anchored individually so your Image-to-Video starting frame stays sharp and unblurred. That gives the classic formula:</p>
+        <pre><code>video_frames = (4 &times; latent_time_steps) + 1   // e.g. 25, 49, 81, 97, 121 frames</code></pre>
+        <p>At 24 frames per second, <strong>121 frames &asymp; 5.04 seconds</strong> of video, yet the video denoiser only processes <code>31</code> temporal latent slices. Passing an invalid frame count (like <code>60</code> or <code>100</code>) forces the workflow to either pad/truncate silently or fail with a tensor shape mismatch.</p>
+
+        <h2>2. How Image-to-Video Locks Your Source Frame</h2>
+        <p>Text-to-Video (T2V) generates every pixel from scratch, so it can't match a specific product photo or character you already approved. <strong>Image-to-Video (I2V)</strong> feeds your still image in through two complementary paths:</p>
+        <ol>
+          <li><strong>First-frame latent anchoring:</strong> Your source image is encoded into the first temporal latent slice (with zero or minimal noise) so the model knows exact colors, geometry, and position at <code>t = 0</code>.</li>
+          <li><strong>Vision encoder conditioning (SigCLIP / CLIP-Vision):</strong> A separate vision encoder extracts semantic embeddings of the subject so later frames remember what the subject looks like even when it rotates or gets momentarily obscured.</li>
+        </ol>
+        <p><strong>First-Frame + Last-Frame (FLF2V)</strong> extends this idea by pinning both the start and end frames, letting the DiT interpolate camera motion and subject transition smoothly between two keyframes you generated separately.</p>
+
+        <h2>3. Open-Weights Video Model Landscape (Late 2026)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Parameters &amp; Audio</th><th>VRAM / Hardware Floor</th><th>License &amp; Key Strength</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>LTX-2.5</strong><br><small>(Lightricks)</small></td>
+                <td>22B DiT &bull; <strong>Native joint audio + video</strong> in one pass</td>
+                <td>24 GB+ (LTX Desktop), 32 GB+ Python pipelines; first-party ComfyUI templates</td>
+                <td>Uses custom Gemma 4 12B encoder + multi-shot sequences keeping character/lighting/voice across cuts.</td>
+              </tr>
+              <tr>
+                <td><strong>Wan 2.2</strong><br><small>(Alibaba)</small></td>
+                <td>5B TI2V &amp; A14B I2V &bull; Video only</td>
+                <td>24 GB with offload flags (5B); high-end / quantized FP8 for A14B</td>
+                <td><strong>Apache 2.0</strong> (commercial-friendly). Widely deployed workhorse for crisp, dynamic fast motion.</td>
+              </tr>
+              <tr>
+                <td><strong>HunyuanVideo 1.5</strong><br><small>(Tencent)</small></td>
+                <td>720p I2V / T2V &bull; Video only</td>
+                <td>~14 GB floor with model offloading enabled</td>
+                <td>Strong longer-clip quality. <em>Note:</em> Community license excludes EU, UK, and South Korea commercial use.</td>
+              </tr>
+              <tr>
+                <td><strong>CogVideoX-1.5</strong><br><small>(Zhipu AI)</small></td>
+                <td>Lighter Diffusers-friendly entry</td>
+                <td>~40 GB recommended unquantized</td>
+                <td><strong>Apache 2.0</strong>. Clean Hugging Face Diffusers integration for short clips.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>4. Writing Video Prompts That Don't "Melt" Your Subject</h2>
+        <p>When doing I2V, <strong>do not waste words re-describing static objects</strong> that are already obvious in your starting image—re-describing them conflicts slightly with the encoded frame and causes flicker or warping. Focus your prompt on three things: <strong>(1) Subject motion</strong> (<em>"the fox slowly blinks, lifts its head, and steps forward two paces"</em>), <strong>(2) Camera motion</strong> (<em>"smooth slow dolly-in, locked horizon, shallow depth of field"</em>), and <strong>(3) Secondary environmental motion</strong> (<em>"soft snowflakes drift diagonally across the lens, fur ripples slightly in the wind"</em>).</p>
+
+        <!-- Interactive Video Frame Calculator -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Interactive Tool: <code>4n + 1</code> Frame &amp; Temporal Compression Calculator</h3>
+            <span class="badge teal">Video Tensor Math</span>
+          </div>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="vidN">Latent Time Units (<code>n</code>) <span class="val" id="vidNVal">30</span></label>
+              <input type="range" id="vidN" min="4" max="60" value="30">
+            </div>
+            <div class="control-group">
+              <label for="vidFps">Target FPS</label>
+              <select id="vidFps">
+                <option value="16">16 fps (Draft / Wan native)</option>
+                <option value="24" selected>24 fps (Cinematic standard)</option>
+                <option value="30">30 fps (Smooth web / interpolated)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="vidRes">Video Resolution</label>
+              <select id="vidRes">
+                <option value="480">832 &times; 480 (Fast iteration)</option>
+                <option value="720" selected>1280 &times; 720 (HD production)</option>
+                <option value="1080">1920 &times; 1080 (Upscaled target)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="stat-card">
+              <div class="stat-label">Valid Frame Count (4n+1)</div>
+              <div class="stat-value" id="vidFramesOut">121</div>
+              <div class="stat-note">31 compressed latent slices</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Clip Duration</div>
+              <div class="stat-value" id="vidDurOut">5.04 s</div>
+              <div class="stat-note" id="vidDurNote">Before RIFE interpolation</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">VAE Decode Strategy</div>
+              <div class="stat-value" id="vidTileOut" style="font-size:16px;">Tiled Temporal</div>
+              <div class="stat-note" id="vidTileNote">Prevents final-step OOM spikes</div>
+            </div>
+          </div>
+          <div id="vidBlocks" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:14px;"></div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m4">&larr; Module 4</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="m5">Mark Module 5 Complete</button>
+            <button class="btn btn-primary" data-goto="m6">Module 6: Draw Things on Mac &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE 6 ==================== -->
+      <section class="view-panel" id="view-m6">
+        <span class="module-kicker">Module 6 &bull; Apple Silicon Workflow</span>
+        <h1>Draw Things on macOS: Speed, Controls &amp; Remote Offload</h1>
+        <p class="lead">On Apple Silicon Macs (M1 through M5 series), <strong>Draw Things</strong> is typically <strong>20–40% faster than standard PyTorch MPS</strong> setups like vanilla ComfyUI because it bypasses generic PyTorch overhead and runs custom <strong>Metal FlashAttention</strong>, Hybrid ANE (Apple Neural Engine) paths, and specialized quantization formats built specifically for unified memory.</p>
+
+        <h2>1. Why Apple Silicon Behaves Differently From NVIDIA GPUs</h2>
+        <ul>
+          <li><strong>Unified Memory advantage:</strong> An M-series Mac with 36 GB, 64 GB, or 128 GB of Unified Memory shares that pool between the CPU, GPU, and Neural Engine. You rarely hit the rigid 8–16 GB VRAM wall that stops consumer PC cards from loading large 22B models—you just trade compute speed (lower memory bandwidth than an RTX 4090/5090) for massive capacity.</li>
+          <li><strong>Quantization matters enormously for speed:</strong> Apple Silicon generation time is heavily memory-bandwidth-bound. Draw Things' <strong>8-bit S</strong> and <strong>4-bit SpinQuant</strong> variants shrink weight fetches per step dramatically (yielding roughly 1.5–2&times; speedups on recent M4/M5 hardware compared to unquantized exact weights) while preserving visual fidelity.</li>
+          <li><strong>Model Storage Hygiene:</strong> Huge image and video checkpoints add up fast. Go to Settings &rarr; External Folder to store downloaded models on a fast external Thunderbolt/USB4 NVMe SSD instead of filling your internal MacBook boot drive.</li>
+        </ul>
+
+        <h2>2. Power Features Inside Draw Things</h2>
+        <div class="grid-2">
+          <div class="card" style="margin:0;">
+            <h3 style="margin-top:0;">Mode Selector &amp; Moodboard</h3>
+            <p>Modern Draw Things includes dedicated <code>Auto / Generation / Edit</code> modes so instruction-edited models (like Qwen Image or Flux editing variants) route reference layers automatically, plus a <strong>Moodboard</strong> interface where you can extract depth maps directly from reference photos and stack multiple Controls (e.g., <em>Depth + Canny + Color Palette</em>) together.</p>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3 style="margin-top:0;">Local LoRA Training (PEFT Tab)</h3>
+            <p>Unlike ComfyUI out of the box, Draw Things includes a built-in <strong>PEFT</strong> tab for training custom LoRAs locally right on your Mac—supporting modern bases like Flux [klein], Qwen Image, and SDXL—so you can train a product, brand style, or character without setting up Python training scripts.</p>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3 style="margin-top:0;">JavaScript Scripting API</h3>
+            <p>Need repeatable batch runs or parametric tests? Draw Things exposes an embedded JavaScript API with a <code>pipeline</code> object so you can iterate prompts, swap LoRAs, sweep CFG values, and export organized batches automatically.</p>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3 style="margin-top:0;">Color Calibration &amp; SeedVR2</h3>
+            <p>When using <strong>SeedVR2</strong> (a 1-step diffusion upscaler/restorer) or running multi-pass edits on its Infinite Canvas, toggle <em>Color Calibration</em> so round-trip VAE encoding doesn't subtly shift skin tones or brand hex colors.</p>
+          </div>
+        </div>
+
+        <h2>3. Hybrid Mode: Driving a Linux GPU From Draw Things via gRPC</h2>
+        <p>You don't have to give up Draw Things' clean Mac canvas when you hook up a Linux machine. Draw Things provides an open-source <strong>gRPC Server</strong> (default port <code>7859</code>) that runs on Linux NVIDIA GPUs or another Mac on your LAN:</p>
+        <ol>
+          <li>Start the Draw Things gRPC server on your Linux workstation (or enable <em>API Server</em> in Draw Things &rarr; Advanced Settings on a host Mac) with <strong>Transport Layer Security (TLS)</strong> and <strong>Response Compression</strong> enabled.</li>
+          <li>Enable <em>Enable Model Browsing</em> so your Mac client can see which checkpoints live on the Linux drive.</li>
+          <li>In your MacBook Pro's Draw Things app, open <strong>Server Assist / Remote Server</strong>, enter your Linux host's LAN IP (or local SSH-forwarded address <code>127.0.0.1:7859</code>), and test the connection. Every generation executes on the fast Linux GPU and streams the finished image straight back to your Mac's Infinite Canvas.</li>
+        </ol>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m5">&larr; Module 5</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="m6">Mark Module 6 Complete</button>
+            <button class="btn btn-primary" data-goto="m7">Module 7: ComfyUI &amp; Linux &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE 7 ==================== -->
+      <section class="view-panel" id="view-m7">
+        <span class="module-kicker">Module 7 &bull; Node Workflows &amp; Linux</span>
+        <h1>ComfyUI Architecture &amp; Linux Workstation Setup</h1>
+        <p class="lead">Where Draw Things gives you a polished creative studio, <strong>ComfyUI</strong> exposes the raw computational graph. Every single tensor operation—loading a checkpoint, splitting a prompt, scaling a latent, tiling a VAE decode, interpolating video frames—is a visible node connected by strongly typed wires.</p>
+
+        <h2>1. Interactive Node Graph Inspector (Click Any Node)</h2>
+        <p>Click any node in the simplified ComfyUI graph below to inspect the exact tensor type entering and leaving it, where its file lives on disk, and the most common mistake beginners make on that node.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 860 270" style="width:100%;height:auto;display:block;" id="comfyGraphSvg" xmlns="http://www.w3.org/2000/svg">
+            <!-- Wires -->
+            <path d="M 190 60 C 260 60, 420 50, 480 80" fill="none" stroke="#a78bfa" stroke-width="3"/>
+            <path d="M 190 90 C 240 90, 220 140, 260 140" fill="none" stroke="#facc15" stroke-width="3"/>
+            <path d="M 190 118 C 360 118, 590 220, 680 185" fill="none" stroke="#f87171" stroke-width="3"/>
+            <path d="M 430 140 L 480 110" fill="none" stroke="#fb923c" stroke-width="3"/>
+            <path d="M 430 205 L 480 135" fill="none" stroke="#f472b6" stroke-width="3"/>
+            <path d="M 640 110 L 680 155" fill="none" stroke="#e879f9" stroke-width="3"/>
+            <path d="M 790 170 L 820 170" fill="none" stroke="#60a5fa" stroke-width="3"/>
+
+            <!-- Node: Loader -->
+            <g class="comfy-node selected" data-node="loader">
+              <rect class="node-frame" x="20" y="28" width="170" height="106" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <rect x="20" y="28" width="170" height="26" rx="10" fill="#334155"/>
+              <text x="105" y="45" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8fafc">Load Checkpoint / UNET</text>
+              <text x="178" y="65" text-anchor="end" font-size="10.5" fill="#c4b5fd">MODEL &bull;</text>
+              <text x="178" y="94" text-anchor="end" font-size="10.5" fill="#fde047">CLIP &bull;</text>
+              <text x="178" y="122" text-anchor="end" font-size="10.5" fill="#fca5a5">VAE &bull;</text>
+            </g>
+
+            <!-- Node: CLIP Encode -->
+            <g class="comfy-node" data-node="clip">
+              <rect class="node-frame" x="260" y="102" width="170" height="68" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <rect x="260" y="102" width="170" height="24" rx="10" fill="#334155"/>
+              <text x="345" y="118" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8fafc">CLIP Text Encode</text>
+              <text x="272" y="144" font-size="10.5" fill="#fde047">&bull; CLIP</text>
+              <text x="418" y="144" text-anchor="end" font-size="10.5" fill="#fdba74">CONDITIONING &bull;</text>
+            </g>
+
+            <!-- Node: Empty Latent -->
+            <g class="comfy-node" data-node="latent">
+              <rect class="node-frame" x="260" y="182" width="170" height="64" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <rect x="260" y="182" width="170" height="24" rx="10" fill="#334155"/>
+              <text x="345" y="198" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8fafc">Empty Latent / VAE Enc</text>
+              <text x="272" y="224" font-size="10.5" fill="#94a3b8">W, H, Batch</text>
+              <text x="418" y="224" text-anchor="end" font-size="10.5" fill="#f9a8d4">LATENT &bull;</text>
+            </g>
+
+            <!-- Node: KSampler -->
+            <g class="comfy-node" data-node="ksampler">
+              <rect class="node-frame" x="480" y="56" width="160" height="106" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <rect x="480" y="56" width="160" height="26" rx="10" fill="#0f766e"/>
+              <text x="560" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="#f8fafc">KSampler</text>
+              <text x="492" y="96" font-size="10" fill="#c4b5fd">&bull; model</text>
+              <text x="492" y="114" font-size="10" fill="#fdba74">&bull; pos / neg</text>
+              <text x="492" y="132" font-size="10" fill="#f9a8d4">&bull; latent_image</text>
+              <text x="628" y="114" text-anchor="end" font-size="10.5" fill="#e879f9">LATENT &bull;</text>
+            </g>
+
+            <!-- Node: VAE Decode -->
+            <g class="comfy-node" data-node="vae">
+              <rect class="node-frame" x="680" y="132" width="110" height="72" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+              <rect x="680" y="132" width="110" height="24" rx="10" fill="#b45309"/>
+              <text x="735" y="148" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f8fafc">VAE Decode</text>
+              <text x="690" y="174" font-size="10" fill="#e879f9">&bull; samples</text>
+              <text x="690" y="191" font-size="10" fill="#fca5a5">&bull; vae</text>
+            </g>
+
+            <text x="826" y="174" font-size="11" font-weight="700" fill="#3b82f6">IMG</text>
+          </svg>
+        </div>
+        <div class="card" id="nodeInspector" style="margin-top:12px;">
+          <div class="card-header" style="margin-bottom:6px;">
+            <h3 class="card-title" id="niTitle">Load Checkpoint / UNET</h3>
+            <span class="badge accent" id="niDir">ComfyUI/models/checkpoints/</span>
+          </div>
+          <p id="niDesc" style="margin-bottom:0;font-size:14px;">Loads the core neural network weights. For monolithic SD 1.5/SDXL checkpoints, one node outputs <code>MODEL</code>, <code>CLIP</code>, and <code>VAE</code>. For modular Flux/Wan/LTX pipelines, you use three separate loaders: <code>Load Diffusion Model</code> (<code>diffusion_models/</code>), <code>DualCLIPLoader / CLIPLoader</code> (<code>text_encoders/</code>), and <code>Load VAE</code> (<code>vae/</code>). Common error: dropping a modular Flux UNET into <code>checkpoints/</code> instead of <code>diffusion_models/</code>.</p>
+        </div>
+
+        <h2>2. Linux ComfyUI Startup Flag Builder</h2>
+        <p>Modern ComfyUI enables <strong>Dynamic VRAM</strong> management by default on NVIDIA and recent ROCm Linux setups, streaming unused weights between VRAM and RAM automatically. Because of that, older advice to blindly add <code>--lowvram</code> no longer does anything unless you disable Dynamic VRAM first. Use the interactive builder below to generate the exact launch command for your hardware:</p>
+
+        <div class="card">
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="flagGpu">Hardware Tier</label>
+              <select id="flagGpu">
+                <option value="n24">NVIDIA Linux 16–24+ GB (RTX 4080/4090/5090)</option>
+                <option value="n12">NVIDIA Linux 8–12 GB</option>
+                <option value="n6">NVIDIA Linux 6 GB or less</option>
+                <option value="amd">Linux AMD ROCm</option>
+                <option value="mac">Apple Silicon Mac (PyTorch MPS)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="flagNet">Network Access Mode</label>
+              <select id="flagNet">
+                <option value="local">Localhost only + SSH tunnel from Mac (Most Secure)</option>
+                <option value="lan">Trusted Home LAN (--listen 0.0.0.0)</option>
+                <option value="offline">Fully Offline / Zero External Requests</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="flagOpt">Attention &amp; Precision Option</label>
+              <select id="flagOpt">
+                <option value="sage">SageAttention (Fastest for Video on NVIDIA)</option>
+                <option value="sdpa">Default PyTorch SDPA (Safest)</option>
+                <option value="fp8enc">FP8 E4M3FN Text Encoder (Save ~4–5 GB T5 VRAM)</option>
+              </select>
+            </div>
+          </div>
+          <div class="code-bar"><span>Generated Launch Command</span><button class="btn btn-sm" id="copyFlagBtn">Copy</button></div>
+          <pre><code id="flagOutput">python main.py --use-sage-attention --preview-method auto</code></pre>
+          <p id="flagExplain" style="font-size:13.5px;margin-bottom:0;"></p>
+        </div>
+
+        <div class="callout warn">
+          <p><strong>Security Rule for Remote Mac &rarr; Linux Access:</strong> Never expose port <code>8188</code> directly to the public internet without a reverse proxy and authentication, because ComfyUI has no built-in login screen. From your MacBook Pro terminal, run:</p>
+          <p style="margin-bottom:0;"><code>ssh -N -L 8188:127.0.0.1:8188 user@linux-workstation.local</code></p>
+          <p style="margin-bottom:0;">Then simply open <code>http://127.0.0.1:8188</code> in Safari/Chrome on your Mac. All traffic is encrypted, fast, and invisible to the outside network.</p>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m6">&larr; Module 6</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="m7">Mark Module 7 Complete</button>
+            <button class="btn btn-primary" data-goto="m8">Module 8: Upscaling &amp; Diagnostics &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE 8 ==================== -->
+      <section class="view-panel" id="view-m8">
+        <span class="module-kicker">Module 8 &bull; Finishing &amp; Debugging</span>
+        <h1>Upscaling Pipelines &amp; Systematic Troubleshooting</h1>
+        <p class="lead">Generating directly at 4K or high-resolution video often breaks composition (causing duplicated heads, stretched limbs, and runaway memory spikes). Production pipelines generate at the model's native training resolution first, then upscale intelligently in a second pass.</p>
+
+        <h2>1. Comparing the Four Upscaling Strategies</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Strategy</th><th>How It Works</th><th>Pros &amp; Best Use</th><th>Watch-Out</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pixel Upscaler</strong><br>(ESRGAN / SwinIR)</td>
+                <td>Fast single-pass CNN/Transformer enlarges RGB pixels directly</td>
+                <td>Instant (seconds), zero hallucinations, preserves exact text/logos</td>
+                <td>Cannot invent plausible high-res pore/fabric detail; looks slightly "painted" at 4&times;.</td>
+              </tr>
+              <tr>
+                <td><strong>Latent Upscale (Hires Fix)</strong></td>
+                <td>Resizes the latent tensor before decoding, then runs Img2Img at <code>0.35–0.50</code> denoise</td>
+                <td>Adds cohesive natural detail matched to your prompt</td>
+                <td>Bilinear latent scaling blurs edges slightly; too high denoise changes faces.</td>
+              </tr>
+              <tr>
+                <td><strong>Tiled Diffusion</strong><br>(Ultimate SD Upscale)</td>
+                <td>Pixel upscales to target size, slices into overlapping tiles (e.g., 1024&times;1024), denoises each tile at <code>0.2–0.35</code></td>
+                <td>Reaches crisp 4K/8K even on 8–12 GB GPUs with ultra-fine texture</td>
+                <td>Use lower denoise and Tile ControlNet to avoid subtle grid seams or "mini-subjects" in blank skies.</td>
+              </tr>
+              <tr>
+                <td><strong>1-Step Diffusion Restorer</strong><br>(SeedVR2)</td>
+                <td>Single-step generative restoration model (supported in Draw Things &amp; ComfyUI)</td>
+                <td>Remarkably fast cleanup for compressed images and video frames</td>
+                <td>Enable <em>Color Calibration</em> to stop slight warm/cool hue shifts.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>2. Diagnostic Reference: Symptom &rarr; Root Cause &rarr; Fix</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>What You See</th><th>Root Cause</th><th>Exact Fix</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Solid black image</strong> right at completion</td>
+                <td><code>FP16</code> overflow / NaN inside VAE or attention layer</td>
+                <td>Use <code>BF16</code> or <code>--fp32-vae</code> (or <code>--force-upcast-attention</code>) and verify you aren't mixing a wrong VAE.</td>
+              </tr>
+              <tr>
+                <td><strong>CUDA Out of Memory at 99%</strong> (after sampling finishes)</td>
+                <td>All 20 steps succeeded, then the monolithic VAE decode spiked VRAM</td>
+                <td>Swap <code>VAE Decode</code> for <strong>VAE Decode (Tiled)</strong> (or temporal tiled decode for video); last resort: <code>--cpu-vae</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Washed-out gray / milky contrast</strong></td>
+                <td>Missing VAE, wrong architecture VAE, or raw latent not decoded properly</td>
+                <td>Confirm the exact matching VAE (e.g., SDXL VAE for SDXL, Flux AE for Flux) is wired cleanly.</td>
+              </tr>
+              <tr>
+                <td><strong>Neon edges, deep-fried shadows, halo artifacts</strong></td>
+                <td>CFG scale too high or conflicting CFG + guidance-distilled model</td>
+                <td>Drop CFG to <code>4.5–7.0</code> (SDXL) or <code>1.0</code> (Flux/distilled models); check stacked LoRA weights &lt; 1.2 total.</td>
+              </tr>
+              <tr>
+                <td><strong>Low GPU utilization &amp; painfully slow steps</strong></td>
+                <td>Model weights spilling over PCIe/RAM (GGUF offload) or mismatched attention backend</td>
+                <td>Quantize text encoder to FP8, pick a smaller quantization tier that fits in VRAM, or switch to SageAttention / Metal 8-bit S.</td>
+              </tr>
+              <tr>
+                <td><strong>Flickering face / morphing limbs in I2V</strong></td>
+                <td>Over-describing static details, extreme camera speed, or too many frames for model stability</td>
+                <td>Keep prompt strictly focused on subtle motion + camera path; ensure frame count matches <code>4n + 1</code>; lower motion intensity.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m7">&larr; Module 7</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="m8">Mark Module 8 Complete</button>
+            <button class="btn btn-primary" data-goto="lab1">Start Applied Scenario Labs &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LAB 1 ==================== -->
+      <section class="view-panel" id="view-lab1">
+        <span class="module-kicker lab">Scenario Lab 1 &bull; Foundations &amp; Parameters</span>
+        <h1>The Blown-Out Matte Ceramic Product Shoot</h1>
+        <p class="lead"><strong>New Scenario (Not from the Lesson):</strong> A colleague tries to generate a minimalist commercial photo of a matte terracotta espresso cup labeled <code>"DURHAM CLAY"</code> using a <strong>guidance-distilled Flow Matching DiT model</strong> (like Flux Dev). The output comes back with neon glowing edges, crushed black shadows, and your colleague complains that their 15-word negative prompt (<em>"glossy, plastic, ugly, blurry, neon, bad hands"</em>) is being completely ignored.</p>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Current Broken Configuration</h3>
+          <ul>
+            <li><strong>Sampler / Scheduler:</strong> <code>DPM++ SDE</code> &bull; <code>Karras</code> &bull; <strong>55 steps</strong></li>
+            <li><strong>Sampler CFG:</strong> <code>11.5</code></li>
+            <li><strong>Text Encoder:</strong> <code>FP16 T5-XXL</code> (causing VRAM overflow warnings on a 12 GB card)</li>
+            <li><strong>Prompt:</strong> <code>product photo, espresso cup, masterpiece, 8k, octane render, best quality, text "DURHAM CLAY"</code></li>
+          </ul>
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+          <h3>Your Task: Fix the Pipeline Configuration</h3>
+          <p style="font-size:14px;">Configure all four corrected choices below and validate your diagnosis:</p>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="l1Cfg">Corrected Sampler CFG</label>
+              <select id="l1Cfg">
+                <option value="">— Choose —</option>
+                <option value="1">1.0 (use model's embedded guidance ~3.0 instead)</option>
+                <option value="7">7.5 (classic SDXL sweet spot)</option>
+                <option value="15">15.0 (override negative prompt harder)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l1Samp">Sampler &amp; Steps</label>
+              <select id="l1Samp">
+                <option value="">— Choose —</option>
+                <option value="e60">Euler Ancestral, 60 steps</option>
+                <option value="e20">Euler, 20–24 steps (matches straight flow path)</option>
+                <option value="d55">Keep DPM++ SDE, 55 steps</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l1Enc">Text Encoder Precision (12 GB GPU)</label>
+              <select id="l1Enc">
+                <option value="">— Choose —</option>
+                <option value="fp32">FP32 for maximum text accuracy</option>
+                <option value="fp8">FP8 E4M3FN (cuts T5 VRAM roughly in half)</option>
+                <option value="none">Remove T5-XXL and rely only on CLIP</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l1Neg">Why Was the Negative Prompt Ignored?</label>
+              <select id="l1Neg">
+                <option value="">— Choose —</option>
+                <option value="cancel">At CFG = 1.0 the unconditional term cancels mathematically</option>
+                <option value="bug">Negative prompts only work on PNG inputs</option>
+                <option value="len">15 words exceeds T5's 10-word token limit</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" id="l1CheckBtn">Validate Diagnosis</button>
+            <button class="btn" data-toggle-hint="h-lab1">Show Hint</button>
+          </div>
+          <div class="hint-box" id="h-lab1">Think about how Rectified Flow trajectories differ from curved DDPM paths, and plug <code>CFG = 1.0</code> into <code>unconditional + CFG * (conditional - unconditional)</code>.</div>
+          <div id="l1Result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Optional Practical Build Checklist (Run Locally)</h3>
+          <label class="check-item"><input type="checkbox"><span>Rewrite the prompt in natural cinematographic language describing lighting direction, tabletop material, camera angle, and exact typography without buzzwords like "octane render" or "8k".</span></label>
+          <label class="check-item"><input type="checkbox"><span>Test the same seed at <code>20</code> steps vs. <code>40</code> steps on your machine and time the difference. Confirm visually that quality saturates near 20–24 steps.</span></label>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="m8">&larr; Module 8</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="lab1">Mark Lab 1 Complete</button>
+            <button class="btn btn-primary" data-goto="lab2">Lab 2: Architectural Lighting Shift &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LAB 2 ==================== -->
+      <section class="view-panel" id="view-lab2">
+        <span class="module-kicker lab">Scenario Lab 2 &bull; ControlNet &amp; LoRAs</span>
+        <h1>Day-to-Dusk Architectural Shift Without Moving a Brick</h1>
+        <p class="lead"><strong>New Scenario:</strong> You photographed a sunny midday brutalist concrete courtyard with dry pavement. You want to transform it into a <strong>rain-soaked blue-hour dusk scene</strong> with glowing warm café windows and shimmering puddle reflections—keeping every concrete pillar and roofline geometrically locked, <em>without</em> freezing dry daylight textures or blocking new puddle reflections.</p>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Design Your Multi-Control Stack</h3>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="l2Ctrl">Primary Control Type</label>
+              <select id="l2Ctrl">
+                <option value="">— Choose —</option>
+                <option value="pose">OpenPose skeleton only</option>
+                <option value="depth">Depth Map (locks 3D planes &amp; pillars, leaves textures free)</option>
+                <option value="canny100">Canny edges locked at strength 1.25 through 100%</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l2End">Optimal ControlNet End Percent</label>
+              <select id="l2End">
+                <option value="">— Choose —</option>
+                <option value="15">0% &rarr; 15% (almost no lock)</option>
+                <option value="60">0% &rarr; 60% (locks geometry, frees reflections &amp; light)</option>
+                <option value="100">0% &rarr; 100% (freezes crisp dry daylight edges)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l2Lora">Stacking Dusk Style LoRA + Concrete Material LoRA</label>
+              <select id="l2Lora">
+                <option value="">— Choose —</option>
+                <option value="full">Leave both at 1.0 (sum = 2.0)</option>
+                <option value="bal">Lower weights to ~0.65 + ~0.45 so deltas don't fight</option>
+                <option value="mix">Load an SD 1.5 lighting LoRA into an SDXL base</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" id="l2CheckBtn">Validate Architecture Plan</button>
+            <button class="btn" data-toggle-hint="h-lab2">Show Hint</button>
+          </div>
+          <div class="hint-box" id="h-lab2">Remember: Canny traces literal surface cracks and shadow lines, which fights new rain reflections. Depth preserves 3D spatial planes cleanly—and releasing ControlNet before the final ~35–40% of steps lets lighting breathe.</div>
+          <div id="l2Result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Optional Practical Build Checklist</h3>
+          <label class="check-item"><input type="checkbox"><span>In Draw Things, extract a Depth Map directly to the Moodboard and pair it with a gentle Color Palette reference of dusk blues and tungsten ambers.</span></label>
+          <label class="check-item"><input type="checkbox"><span>In ComfyUI, add a second low-strength Canny pass (strength <code>0.35</code>, ending at <code>40%</code>) and compare pillar edge sharpness against Depth alone.</span></label>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="lab1">&larr; Lab 1</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="lab2">Mark Lab 2 Complete</button>
+            <button class="btn btn-primary" data-goto="lab3">Lab 3: Painting Restoration &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LAB 3 ==================== -->
+      <section class="view-panel" id="view-lab3">
+        <span class="module-kicker lab">Scenario Lab 3 &bull; Img2Img &amp; Outpainting</span>
+        <h1>Damaged Museum Landscape Restoration &amp; Aspect Expansion</h1>
+        <p class="lead"><strong>New Scenario:</strong> You are given a <code>3:4</code> vertical scan of an 18th-century oil landscape with a jagged coffee-stain tear in the lower-right corner. You must widen it into a <code>16:9</code> gallery banner, completely replace the damaged tear with coherent meadow grass, keep the original painting's warm varnish tones untouched, and avoid any visible rectangular seam.</p>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Plan Your Multi-Pass Editing Sequence</h3>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="l3Fill">Mask Fill for the Torn Corner Replacement</label>
+              <select id="l3Fill">
+                <option value="">— Choose —</option>
+                <option value="orig">Original pixels at denoise 0.25 (stain stays visible)</option>
+                <option value="noise">Latent Noise + feathered mask (12–20 px) at denoise 0.85–1.0</option>
+                <option value="hard">Hard 0 px binary mask at denoise 0.90</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l3Out">Preventing Seams During 3:4 &rarr; 16:9 Outpainting</label>
+              <select id="l3Out">
+                <option value="">— Choose —</option>
+                <option value="overlap">Include a 24–64 px feathered overlap strip of the original image</option>
+                <option value="exact">Mask strictly at the exact pixel border (0 px overlap)</option>
+                <option value="t2i">Generate the left/right panels separately with Text-to-Image</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l3Color">Preventing Round-Trip VAE Varnish Color Shift</label>
+              <select id="l3Color">
+                <option value="">— Choose —</option>
+                <option value="cal">Apply Color Calibration / Histogram Match against source</option>
+                <option value="cfg">Raise CFG to 14.0 to boost saturation</option>
+                <option value="fp16">Switch VAE to lower precision FP16</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" id="l3CheckBtn">Validate Restoration Plan</button>
+            <button class="btn" data-toggle-hint="h-lab3">Show Hint</button>
+          </div>
+          <div class="hint-box" id="h-lab3">A stain left as "Original" at low denoise survives as a weird brown rock. And if you don't let the outpaint mask overlap the original border slightly with feathering, the horizon line will snap awkwardly.</div>
+          <div id="l3Result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="lab2">&larr; Lab 2</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="lab3">Mark Lab 3 Complete</button>
+            <button class="btn btn-primary" data-goto="lab4">Lab 4: 16 GB VRAM Wildlife Clip &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LAB 4 ==================== -->
+      <section class="view-panel" id="view-lab4">
+        <span class="module-kicker lab">Scenario Lab 4 &bull; Image-to-Video</span>
+        <h1>5-Second Wildlife Dolly Shot Under a 16 GB VRAM Ceiling</h1>
+        <p class="lead"><strong>New Scenario:</strong> You generated a tack-sharp still frame of a red fox standing in falling pine-forest snow. You want to animate it into a smooth <strong>5-second, 24 fps</strong> clip on a Linux machine with a <strong>16 GB NVIDIA GPU</strong>. Commercial licensing outside the EU/UK/Korea matters, and you want zero face morphing or final-step OOM crashes.</p>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Engineer Your Video Generation Spec</h3>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="l4Frames">Valid Frame Count for ~5 s at 24 fps</label>
+              <select id="l4Frames">
+                <option value="">— Choose —</option>
+                <option value="120">120 frames (5.00 s exact)</option>
+                <option value="121">121 frames (4 &times; 30 + 1 &approx; 5.04 s)</option>
+                <option value="100">100 frames (round number)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l4Model">Best Model &amp; License Fit (16 GB VRAM)</label>
+              <select id="l4Model">
+                <option value="">— Choose —</option>
+                <option value="wan">Wan 2.2 (Apache 2.0) quantized FP8/offloaded + tiled decode</option>
+                <option value="unq">Unquantized LTX-2.5 22B BF16 with zero offloading</option>
+                <option value="sd15">Standard SD 1.5 image checkpoint</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l4Prompt">Strongest I2V Prompt Strategy</label>
+              <select id="l4Prompt">
+                <option value="">— Choose —</option>
+                <option value="motion">Describe only subtle fox motion, slow dolly-in, and drifting snow</option>
+                <option value="static">Paste the entire original 120-word static image description</option>
+                <option value="crazy">Request "rapid 360 whip-pan zoom and fox leaping through fire"</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" id="l4CheckBtn">Validate Video Spec</button>
+            <button class="btn" data-toggle-hint="h-lab4">Show Hint</button>
+          </div>
+          <div class="hint-box" id="h-lab4">Remember the 3D Causal VAE formula <code>4n + 1</code>, Apache 2.0 licensing, and why re-describing static elements fights the anchored first-frame latent.</div>
+          <div id="l4Result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="lab3">&larr; Lab 3</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="lab4">Mark Lab 4 Complete</button>
+            <button class="btn btn-primary" data-goto="lab5">Lab 5: Dual-Machine Pipeline &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LAB 5 ==================== -->
+      <section class="view-panel" id="view-lab5">
+        <span class="module-kicker lab">Scenario Lab 5 &bull; Hybrid Mac + Linux</span>
+        <h1>Dual-Machine Secure Remote Pipeline</h1>
+        <p class="lead"><strong>New Scenario:</strong> You prefer sketching, masking, and curating outputs on your <strong>Apple Silicon MacBook Pro</strong>, while your headless <strong>Linux RTX workstation</strong> sits in another room with 24 GB VRAM and fast NVMe storage. You want to drive ComfyUI on the Linux box from your Mac browser <em>and</em> optionally offload Draw Things jobs—without exposing either service openly to the internet.</p>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Architect the Secure Connection</h3>
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="l5Comfy">How Should Your Mac Reach ComfyUI (8188)?</label>
+              <select id="l5Comfy">
+                <option value="">— Choose —</option>
+                <option value="pub">Port-forward 8188 directly on your home router</option>
+                <option value="ssh">Run SSH local port forwarding (-L 8188:127.0.0.1:8188)</option>
+                <option value="cpu">Copy every PNG over USB and run --cpu on Linux</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l5Dt">How Can Draw Things Offload to Linux?</label>
+              <select id="l5Dt">
+                <option value="">— Choose —</option>
+                <option value="grpc">Draw Things gRPC Server (port 7859) with TLS + Server Assist</option>
+                <option value="http">Rename .safetensors to .js and drop in Scripts</option>
+                <option value="none">Impossible — Draw Things only runs locally on iOS</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="l5Flag">Which ComfyUI Flag Frees VRAM When Other Apps Run?</label>
+              <select id="l5Flag">
+                <option value="">— Choose —</option>
+                <option value="res">--reserve-vram 2 (keeps 2 GB free for OS/other processes)</option>
+                <option value="high">--highvram (forces everything to stay locked in VRAM)</option>
+                <option value="cpu">--cpu (disables GPU completely)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" id="l5CheckBtn">Validate Hybrid Topology</button>
+            <button class="btn" data-toggle-hint="h-lab5">Show Hint</button>
+          </div>
+          <div class="hint-box" id="h-lab5">ComfyUI has no built-in login screen, so SSH tunneling (or a private VPN) beats router port-forwarding every time. Draw Things natively speaks gRPC on port <code>7859</code>.</div>
+          <div id="l5Result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="lab4">&larr; Lab 4</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="lab5">Mark Lab 5 Complete</button>
+            <button class="btn btn-primary" data-goto="lab6">Lab 6: Mystery Output Autopsy &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== LAB 6 ==================== -->
+      <section class="view-panel" id="view-lab6">
+        <span class="module-kicker lab">Scenario Lab 6 &bull; Capstone Diagnostics</span>
+        <h1>Mystery Output Autopsy (4 Failure Logs)</h1>
+        <p class="lead"><strong>New Scenario:</strong> Diagnose four distinct real-world failure logs from a mixed Mac + Linux team. Pick the exact root cause and targeted remediation for each case:</p>
+
+        <div class="card">
+          <div class="quiz-q" style="border:none;padding:0;margin-bottom:18px;">
+            <div class="quiz-q-title">Case A — "ComfyUI finished step 20/20 in 18 seconds, then crashed with CUDA Out of Memory during the final second."</div>
+            <select id="l6a">
+              <option value="">— Select root cause &amp; fix —</option>
+              <option value="vae">VAE Decode memory spike &rarr; Switch to Tiled VAE Decode (or --cpu-vae)</option>
+              <option value="seed">Bad random seed &rarr; Change seed to -1</option>
+              <option value="clip">T5 prompt too short &rarr; Add more quality adjectives</option>
+            </select>
+          </div>
+          <div class="quiz-q" style="border:none;padding:0;margin-bottom:18px;">
+            <div class="quiz-q-title">Case B — "Image finishes instantly with no error, but the output PNG is a solid flat #000000 black square."</div>
+            <select id="l6b">
+              <option value="">— Select root cause &amp; fix —</option>
+              <option value="denoise">Denoising strength too low &rarr; Increase to 1.0</option>
+              <option value="nan">FP16 numerical overflow / NaN &rarr; Use BF16, --fp32-vae, or --force-upcast-attention</option>
+              <option value="disk">NVMe SSD is too fast &rarr; Add --disable-fast-disk</option>
+            </select>
+          </div>
+          <div class="quiz-q" style="border:none;padding:0;margin-bottom:18px;">
+            <div class="quiz-q-title">Case C — "My downloaded Flux diffusion model doesn't appear in ComfyUI's Load Checkpoint dropdown."</div>
+            <select id="l6c">
+              <option value="">— Select root cause &amp; fix —</option>
+              <option value="dir">Wrong folder &rarr; Modular UNET/DiT weights go in models/diffusion_models/ and use Load Diffusion Model</option>
+              <option value="port">Wrong port &rarr; Restart on port 7859</option>
+              <option value="cfg">CFG is too low &rarr; Increase CFG to 9.0</option>
+            </select>
+          </div>
+          <div class="quiz-q" style="border:none;padding:0;margin-bottom:14px;">
+            <div class="quiz-q-title">Case D — "On an older ComfyUI/non-Dynamic-VRAM install, adding --lowvram worked, but on ComfyUI 2026+ my console shows it had zero effect."</div>
+            <select id="l6d">
+              <option value="">— Select root cause &amp; fix —</option>
+              <option value="dyn">Dynamic VRAM is enabled by default and supersedes --lowvram; disable it first only if debugging fragmentation</option>
+              <option value="ram">Python deletes --lowvram on Linux</option>
+              <option value="mac">Only works with JPG outputs</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="l6CheckBtn">Run Autopsy Check</button>
+          <div id="l6Result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="lab5">&larr; Lab 5</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-complete="lab6">Mark Lab 6 Complete</button>
+            <button class="btn btn-primary" data-goto="quiz">Proceed to 15-Question Mastery Quiz &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== QUIZ ==================== -->
+      <section class="view-panel" id="view-quiz">
+        <span class="module-kicker">Final Assessment &bull; 15 Questions</span>
+        <h1>Local Diffusion Mastery Quiz</h1>
+        <p class="lead">Every question explains the underlying mechanism after you answer. Aim for 12/15 (80%) or higher to confirm you've mastered latent math, conditioning, video tensors, Draw Things on Apple Silicon, and ComfyUI on Linux.</p>
+
+        <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Live Score</div>
+            <div style="font-size:26px;font-weight:800;" id="quizScoreText">0 / 15 Answered &bull; 0 Correct</div>
+          </div>
+          <button class="btn" id="quizResetBtn">Reset Quiz</button>
+        </div>
+
+        <div id="quizContainer"></div>
+
+        <div class="module-footer">
+          <button class="btn" data-goto="lab6">&larr; Lab 6</button>
+          <button class="btn btn-emerald" data-complete="quiz">Mark Assessment Complete</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const VIEW_ORDER = [
+    { id: "m1", label: "Module 1 of 8 — Latent Diffusion & Flow Matching" },
+    { id: "m2", label: "Module 2 of 8 — Samplers, CFG, Precision & VRAM" },
+    { id: "m3", label: "Module 3 of 8 — Prompting, LoRAs & ControlNet" },
+    { id: "m4", label: "Module 4 of 8 — Img2Img, Inpainting & Outpainting" },
+    { id: "m5", label: "Module 5 of 8 — Image-to-Video & Temporal Models" },
+    { id: "m6", label: "Module 6 of 8 — Draw Things on Apple Silicon" },
+    { id: "m7", label: "Module 7 of 8 — ComfyUI & Linux Integration" },
+    { id: "m8", label: "Module 8 of 8 — Upscaling & Diagnostics" },
+    { id: "lab1", label: "Scenario Lab 1 — Blown-Out Product Shoot" },
+    { id: "lab2", label: "Scenario Lab 2 — Day-to-Dusk Architectural Shift" },
+    { id: "lab3", label: "Scenario Lab 3 — Damaged Painting Restoration" },
+    { id: "lab4", label: "Scenario Lab 4 — 16 GB VRAM Wildlife Clip" },
+    { id: "lab5", label: "Scenario Lab 5 — Secure Mac-to-Linux Pipeline" },
+    { id: "lab6", label: "Scenario Lab 6 — Mystery Output Autopsy" },
+    { id: "quiz", label: "Final Assessment — 15-Question Mastery Quiz" }
+  ];
+
+  const STORAGE_KEY = "ld_mastery_state_v1";
+  let state = { current: "m1", completed: {}, quizAnswers: {}, theme: "light" };
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === "object") {
+        state = Object.assign(state, parsed);
+      }
+    }
+  } catch (e) {}
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    document.documentElement.setAttribute("data-theme", theme);
+    document.getElementById("themeToggle").textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+    saveState();
+    drawDenoiseSim();
+    drawI2ISim();
+  }
+
+  function updateProgressUI() {
+    const total = VIEW_ORDER.length;
+    const done = VIEW_ORDER.filter(v => !!state.completed[v.id]).length;
+    document.getElementById("progressLabel").textContent = `${done} / ${total} Complete`;
+    document.getElementById("progressFill").style.width = `${Math.round((done / total) * 100)}%`;
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      const id = btn.getAttribute("data-view");
+      btn.classList.toggle("done", !!state.completed[id]);
+    });
+  }
+
+  function goToView(id) {
+    if (!VIEW_ORDER.some(v => v.id === id)) id = "m1";
+    state.current = id;
+    saveState();
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    const target = document.getElementById("view-" + id);
+    if (target) target.classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-view") === id);
+    });
+    const meta = VIEW_ORDER.find(v => v.id === id);
+    document.getElementById("topbarCrumb").textContent = meta ? meta.label : id;
+    const idx = VIEW_ORDER.findIndex(v => v.id === id);
+    document.getElementById("prevTopBtn").disabled = idx <= 0;
+    document.getElementById("nextTopBtn").disabled = idx >= VIEW_ORDER.length - 1;
+    // Close mobile sidebar
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarBackdrop").classList.remove("open");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (id === "m1") drawDenoiseSim();
+    if (id === "m4") drawI2ISim();
+  }
+
+  // Nav wiring
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => goToView(btn.getAttribute("data-view")));
+  });
+  document.querySelectorAll("[data-goto]").forEach(btn => {
+    btn.addEventListener("click", () => goToView(btn.getAttribute("data-goto")));
+  });
+  document.querySelectorAll("[data-complete]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-complete");
+      state.completed[id] = !state.completed[id];
+      btn.textContent = state.completed[id] ? "Completed \u2713" : "Mark Complete";
+      saveState();
+      updateProgressUI();
+      showToast(state.completed[id] ? "Section marked complete!" : "Completion cleared.");
+    });
+  });
+  document.getElementById("prevTopBtn").addEventListener("click", () => {
+    const idx = VIEW_ORDER.findIndex(v => v.id === state.current);
+    if (idx > 0) goToView(VIEW_ORDER[idx - 1].id);
+  });
+  document.getElementById("nextTopBtn").addEventListener("click", () => {
+    const idx = VIEW_ORDER.findIndex(v => v.id === state.current);
+    if (idx < VIEW_ORDER.length - 1) goToView(VIEW_ORDER[idx + 1].id);
+  });
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+  });
+  document.getElementById("resetProgressBtn").addEventListener("click", () => {
+    state.completed = {};
+    state.quizAnswers = {};
+    saveState();
+    updateProgressUI();
+    renderQuiz();
+    showToast("Progress & quiz reset.");
+  });
+  document.getElementById("menuToggle").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("sidebarBackdrop").classList.toggle("open");
+  });
+  document.getElementById("sidebarBackdrop").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebarBackdrop").classList.remove("open");
+  });
+  document.querySelectorAll("[data-toggle-hint]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const box = document.getElementById(btn.getAttribute("data-toggle-hint"));
+      box.classList.toggle("show");
+      btn.textContent = box.classList.contains("show") ? "Hide Hint" : "Show Hint";
+    });
+  });
+
+  // ========== MODULE 1: LIVE DENOISE & TRAJECTORY SIMULATOR ==========
+  let simTimer = null;
+  const noiseGrid = [];
+  for (let i = 0; i < 64 * 48; i++) {
+    noiseGrid.push([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
+  }
+
+  function drawDenoiseSim() {
+    const c1 = document.getElementById("denoiseCanvas");
+    const c2 = document.getElementById("trajCanvas");
+    if (!c1 || !c2) return;
+    const step = parseInt(document.getElementById("simStep").value, 10);
+    const cfg = parseFloat(document.getElementById("simCfg").value);
+    const arch = document.getElementById("simArch").value;
+    document.getElementById("simStepVal").textContent = `${step} / 24`;
+    document.getElementById("simCfgVal").textContent = cfg.toFixed(1);
+
+    const t = step / 24;
+    const clarity = arch === "flow" ? t : Math.pow(t, 1.35);
+    const oversat = Math.max(0, (cfg - 7.5) / 10.5);
+
+    const ctx = c1.getContext("2d");
+    const w = c1.width, h = c1.height;
+    const gw = 64, gh = 48;
+    const pw = w / gw, ph = h / gh;
+
+    for (let y = 0; y < gh; y++) {
+      for (let x = 0; x < gw; x++) {
+        // Target synthetic sunset sphere over mountain ridge
+        const nx = (x - gw * 0.5) / (gw * 0.25);
+        const ny = (y - gh * 0.42) / (gh * 0.25);
+        const dist = Math.sqrt(nx * nx + ny * ny);
+        let tr = 34 + (y / gh) * 70;
+        let tg = 52 + (y / gh) * 58;
+        let tb = 108 + (1 - y / gh) * 85;
+        if (dist < 1.0) {
+          tr = 250 - dist * 55;
+          tg = 175 - dist * 85;
+          tb = 95 - dist * 35;
+        }
+        const ridge = gh * 0.68 + Math.sin(x * 0.16) * 4 + Math.cos(x * 0.35) * 2.5;
+        if (y > ridge) {
+          tr = 26; tg = 32; tb = 52;
+        }
+        const n = noiseGrid[y * gw + x];
+        let r = tr * clarity + (128 + n[0] * 240) * (1 - clarity);
+        let g = tg * clarity + (128 + n[1] * 240) * (1 - clarity);
+        let b = tb * clarity + (128 + n[2] * 240) * (1 - clarity);
+
+        if (oversat > 0 && clarity > 0.2) {
+          const avg = (r + g + b) / 3;
+          const mult = 1 + oversat * 2.2 * clarity;
+          r = avg + (r - avg) * mult;
+          g = avg + (g - avg) * mult;
+          b = avg + (b - avg) * mult;
+          if (r > 235) r = 255;
+          if (r < 25) r = 0;
+        }
+        r = Math.max(0, Math.min(255, Math.round(r)));
+        g = Math.max(0, Math.min(255, Math.round(g)));
+        b = Math.max(0, Math.min(255, Math.round(b)));
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(x * pw, y * ph, Math.ceil(pw), Math.ceil(ph));
+      }
+    }
+
+    const cap1 = document.getElementById("denoiseCaption");
+    if (oversat > 0.3 && t > 0.45) {
+      cap1.textContent = `CFG ${cfg.toFixed(1)} is clipping the latent range — high-contrast halos & burnt neon tones appear.`;
+    } else if (t < 0.25) {
+      cap1.textContent = "Early steps: global composition & light mass emerge from pure Gaussian noise.";
+    } else if (t < 0.7) {
+      cap1.textContent = "Mid steps: geometry locks in. This is where ControlNet has the greatest leverage.";
+    } else {
+      cap1.textContent = "Late steps: micro-texture, sharp horizons, and subtle gradients finalize before VAE decode.";
+    }
+
+    // Trajectory Canvas
+    const ctx2 = c2.getContext("2d");
+    ctx2.clearRect(0, 0, c2.width, c2.height);
+    ctx2.fillStyle = "#0b1120";
+    ctx2.fillRect(0, 0, c2.width, c2.height);
+
+    // Grid
+    ctx2.strokeStyle = "rgba(148,163,184,0.16)";
+    ctx2.lineWidth = 1;
+    for (let gx = 40; gx < 320; gx += 40) {
+      ctx2.beginPath(); ctx2.moveTo(gx, 0); ctx2.lineTo(gx, 240); ctx2.stroke();
+    }
+    for (let gy = 40; gy < 240; gy += 40) {
+      ctx2.beginPath(); ctx2.moveTo(0, gy); ctx2.lineTo(320, gy); ctx2.stroke();
+    }
+
+    // Start & target points
+    const sx = 46, sy = 192;
+    const ex = 266, ey = 56;
+    ctx2.lineWidth = 3;
+    ctx2.strokeStyle = arch === "flow" ? "#2dd4bf" : "#818cf8";
+    ctx2.beginPath();
+    ctx2.moveTo(sx, sy);
+    if (arch === "flow") {
+      ctx2.lineTo(ex, ey);
+    } else {
+      ctx2.quadraticCurveTo(100, 48, ex, ey);
+    }
+    ctx2.stroke();
+
+    // CFG overshoot vector
+    const px = arch === "flow"
+      ? sx + (ex - sx) * t
+      : (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * 100 + t * t * ex;
+    const py = arch === "flow"
+      ? sy + (ey - sy) * t
+      : (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * 48 + t * t * ey;
+
+    if (cfg > 7.5) {
+      const overshoot = ((cfg - 7.5) / 10.5) * 44;
+      ctx2.strokeStyle = "#fb7185";
+      ctx2.lineWidth = 2.5;
+      ctx2.beginPath();
+      ctx2.moveTo(px, py);
+      ctx2.lineTo(Math.min(312, px + overshoot), Math.max(12, py - overshoot * 0.7));
+      ctx2.stroke();
+      ctx2.fillStyle = "#fb7185";
+      ctx2.font = "11px sans-serif";
+      ctx2.fillText("CFG Overshoot!", Math.min(220, px + overshoot - 20), Math.max(24, py - overshoot * 0.7 - 6));
+    }
+
+    ctx2.fillStyle = "#94a3b8";
+    ctx2.beginPath(); ctx2.arc(sx, sy, 6, 0, Math.PI * 2); ctx2.fill();
+    ctx2.fillText("Noise (t=0)", sx - 16, sy + 20);
+    ctx2.fillStyle = "#34d399";
+    ctx2.beginPath(); ctx2.arc(ex, ey, 6, 0, Math.PI * 2); ctx2.fill();
+    ctx2.fillText("Clean Latent", ex - 44, ey - 12);
+
+    ctx2.fillStyle = "#ffffff";
+    ctx2.beginPath(); ctx2.arc(px, py, 7, 0, Math.PI * 2); ctx2.fill();
+    ctx2.strokeStyle = "#2f54eb"; ctx2.lineWidth = 2; ctx2.stroke();
+    ctx2.fillStyle = "#cbd5e1";
+    ctx2.font = "11.5px sans-serif";
+    ctx2.fillText(arch === "flow" ? "Straight Rectified Flow Path" : "Curved DDPM Variance Schedule", 14, 22);
+  }
+
+  document.getElementById("simStep").addEventListener("input", drawDenoiseSim);
+  document.getElementById("simCfg").addEventListener("input", drawDenoiseSim);
+  document.getElementById("simArch").addEventListener("change", drawDenoiseSim);
+  document.getElementById("simPlayBtn").addEventListener("click", () => {
+    clearInterval(simTimer);
+    const slider = document.getElementById("simStep");
+    if (parseInt(slider.value, 10) >= 24) slider.value = 0;
+    simTimer = setInterval(() => {
+      const v = parseInt(slider.value, 10) + 1;
+      slider.value = v;
+      drawDenoiseSim();
+      if (v >= 24) clearInterval(simTimer);
+    }, 120);
+  });
+  document.getElementById("simResetBtn").addEventListener("click", () => {
+    clearInterval(simTimer);
+    document.getElementById("simStep").value = 0;
+    drawDenoiseSim();
+  });
+
+  // ========== MODULE 2: VRAM CALCULATOR ==========
+  function updateVramCalc() {
+    const models = {
+      sdxl:   { b: 2.6, te: 1.6, baseAct: 1.6, vae: 0.9 },
+      flux12: { b: 11.9, te: 4.9, baseAct: 2.6, vae: 1.1 },
+      fluxk:  { b: 5.6, te: 3.4, baseAct: 2.0, vae: 1.0 },
+      wan14:  { b: 14.2, te: 4.9, baseAct: 4.2, vae: 2.2 },
+      ltx22:  { b: 22.0, te: 6.5, baseAct: 5.0, vae: 2.8 }
+    };
+    const quantFactor = { bf16: 2.0, fp8: 1.0, q4: 0.62 };
+    const m = models[document.getElementById("vmModel").value];
+    const q = quantFactor[document.getElementById("vmQuant").value];
+    const resMult = parseFloat(document.getElementById("vmRes").value);
+    const frames = parseInt(document.getElementById("vmFrames").value, 10);
+    document.getElementById("vmFramesVal").textContent = frames;
+
+    const latentFrames = frames === 1 ? 1 : Math.floor((frames - 1) / 4) + 1;
+    const weightsGB = +(m.b * q).toFixed(1);
+    const teGB = +(m.te * (q === 2.0 ? 1.8 : q === 1.0 ? 1.0 : 0.72)).toFixed(1);
+    const actGB = +(m.baseAct * resMult * Math.pow(latentFrames, 0.58)).toFixed(1);
+    const vaeGB = +(m.vae * Math.min(2.6, Math.sqrt(resMult) * (frames > 1 ? 1.55 : 1.0))).toFixed(1);
+    const total = +(weightsGB + teGB + actGB + vaeGB).toFixed(1);
+    const offload = +(weightsGB + Math.max(actGB, teGB * 0.5) + vaeGB * 0.85).toFixed(1);
+
+    document.getElementById("legW").textContent = weightsGB;
+    document.getElementById("legT").textContent = teGB;
+    document.getElementById("legA").textContent = actGB;
+    document.getElementById("legV").textContent = vaeGB;
+    document.getElementById("vmTotal").textContent = `${total} GB`;
+    document.getElementById("vmOffload").textContent = `${offload} GB`;
+
+    const bar = document.getElementById("vmBar");
+    bar.innerHTML =
+      `<div class="bar-seg" style="width:${(weightsGB/total*100).toFixed(1)}%;background:#2f54eb;"></div>` +
+      `<div class="bar-seg" style="width:${(teGB/total*100).toFixed(1)}%;background:#0d9488;"></div>` +
+      `<div class="bar-seg" style="width:${(actGB/total*100).toFixed(1)}%;background:#d97706;"></div>` +
+      `<div class="bar-seg" style="width:${(vaeGB/total*100).toFixed(1)}%;background:#be123c;"></div>`;
+
+    let tier = "8–12 GB GPU";
+    let note = "Runs smoothly locally on modest cards or 16 GB M-series Mac.";
+    if (total > 48) { tier = "80 GB / 64–128 GB Mac"; note = "Requires heavy offload/tiling on 24 GB GPUs."; }
+    else if (total > 26) { tier = "32–48 GB / 36–64 GB Mac"; note = "Use Dynamic VRAM / FP8 on 24 GB RTX cards."; }
+    else if (total > 17) { tier = "24 GB GPU / 32 GB Mac"; note = "Fits RTX 4090 / M3–M5 Pro comfort zone."; }
+    else if (total > 12) { tier = "16 GB GPU / 24 GB Mac"; note = "Keep browser VRAM light or use --reserve-vram 1."; }
+    document.getElementById("vmTier").textContent = tier;
+    document.getElementById("vmTierNote").textContent = note;
+  }
+  ["vmModel","vmQuant","vmRes","vmFrames"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateVramCalc);
+    document.getElementById(id).addEventListener("change", updateVramCalc);
+  });
+
+  // ========== MODULE 3: CONTROLNET STEP SCHEDULE ==========
+  function updateCnSchedule() {
+    let s = parseInt(document.getElementById("cnStart").value, 10);
+    let e = parseInt(document.getElementById("cnEnd").value, 10);
+    const w = parseFloat(document.getElementById("cnWeight").value);
+    if (e <= s + 5) { e = Math.min(100, s + 10); document.getElementById("cnEnd").value = e; }
+    document.getElementById("cnStartVal").textContent = s + "%";
+    document.getElementById("cnEndVal").textContent = e + "%";
+    document.getElementById("cnWeightVal").textContent = w.toFixed(2);
+    const bar = document.getElementById("cnActiveBar");
+    bar.style.left = s + "%";
+    bar.style.width = (e - s) + "%";
+    const adv = document.getElementById("cnAdvice");
+    if (e >= 95 && w > 0.9) {
+      adv.innerHTML = "<p><strong>Rigid Lock Warning:</strong> Running high strength all the way to 100% forces the model to trace source edges even during micro-detail steps. Great for strict lineart coloring, harsh for relighting or changing materials.</p>";
+    } else if (s >= 25) {
+      adv.innerHTML = "<p><strong>Late-Start Refinement:</strong> Delaying start lets the prompt establish organic global lighting first, then pulls features loosely toward your map.</p>";
+    } else {
+      adv.innerHTML = `<p><strong>Balanced Creative Window (${s}% &rarr; ${e}% at ${w.toFixed(2)}):</strong> Locks spatial composition during early denoising, then frees the final ${100 - e}% of steps so reflections, shadows, and textures render naturally.</p>`;
+    }
+  }
+  ["cnStart","cnEnd","cnWeight"].forEach(id => document.getElementById(id).addEventListener("input", updateCnSchedule));
+
+  // ========== MODULE 4: IMG2IMG & MASK FEATHER SIM ==========
+  function drawI2ISim() {
+    const c = document.getElementById("i2iCanvas");
+    if (!c) return;
+    const strength = parseFloat(document.getElementById("i2iStrength").value);
+    const feather = parseInt(document.getElementById("i2iFeather").value, 10);
+    document.getElementById("i2iStrengthVal").textContent = strength.toFixed(2);
+    document.getElementById("i2iFeatherVal").textContent = feather + " px";
+
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const panels = [
+      { x: 10, label: "1. Source Latent" },
+      { x: 205, label: `2. Noise @ ${Math.round(strength * 100)}%` },
+      { x: 400, label: `3. Feather ${feather}px Blend` }
+    ];
+    const pw = 190, ph = 180;
+    panels.forEach((p, idx) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(p.x, 10, pw, ph);
+      ctx.clip();
+
+      // Base landscape
+      const grad = ctx.createLinearGradient(0, 10, 0, 190);
+      grad.addColorStop(0, "#1e3a8a");
+      grad.addColorStop(0.55, "#3b82f6");
+      grad.addColorStop(0.56, "#15803d");
+      grad.addColorStop(1, "#064e3b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(p.x, 10, pw, ph);
+
+      // Sun
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(p.x + 56, 60, 22, 0, Math.PI * 2); ctx.fill();
+
+      // House silhouette
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(p.x + 115, 86, 48, 38);
+      ctx.fillStyle = "#b91c1c";
+      ctx.beginPath(); ctx.moveTo(p.x + 109, 86); ctx.lineTo(p.x + 139, 60); ctx.lineTo(p.x + 169, 86); ctx.closePath(); ctx.fill();
+
+      if (idx === 1) {
+        // Noise overlay proportional to denoise strength
+        for (let y = 10; y < 190; y += 6) {
+          for (let x = p.x; x < p.x + pw; x += 6) {
+            const v = Math.floor(Math.random() * 255);
+            ctx.fillStyle = `rgba(${v},${v},${v},${Math.min(0.95, strength * 0.92)})`;
+            ctx.fillRect(x, y, 6, 6);
+          }
+        }
+      } else if (idx === 2) {
+        // Simulated replacement zone (dusk amber sky inside mask)
+        const cx = p.x + 138, cy = 92;
+        const rad = 46;
+        const gMask = ctx.createRadialGradient(cx, cy, Math.max(2, rad - feather), cx, cy, rad + feather * 0.6);
+        const alpha = Math.min(1, 0.25 + strength * 0.75);
+        gMask.addColorStop(0, `rgba(245, 158, 11, ${alpha})`);
+        gMask.addColorStop(0.7, `rgba(234, 88, 12, ${alpha * 0.85})`);
+        gMask.addColorStop(1, "rgba(234, 88, 12, 0)");
+        ctx.fillStyle = gMask;
+        ctx.beginPath(); ctx.arc(cx, cy, rad + feather * 0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.strokeRect(p.x, 10, pw, ph);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText(p.label, p.x + 4, 208);
+    });
+  }
+  document.getElementById("i2iStrength").addEventListener("input", drawI2ISim);
+  document.getElementById("i2iFeather").addEventListener("input", drawI2ISim);
+
+  // ========== MODULE 5: VIDEO 4n+1 CALCULATOR ==========
+  function updateVideoCalc() {
+    const n = parseInt(document.getElementById("vidN").value, 10);
+    const fps = parseInt(document.getElementById("vidFps").value, 10);
+    const res = parseInt(document.getElementById("vidRes").value, 10);
+    const frames = 4 * n + 1;
+    const dur = frames / fps;
+    document.getElementById("vidNVal").textContent = n;
+    document.getElementById("vidFramesOut").textContent = frames;
+    document.getElementById("vidDurOut").textContent = dur.toFixed(2) + " s";
+    document.getElementById("vidDurNote").textContent = `${n + 1} compressed latent slices (${fps} fps)`;
+
+    let tile = "Direct VAE OK";
+    let note = "Comfortably decodes on 16–24 GB VRAM.";
+    if (res === 1080 || (res === 720 && frames > 81)) {
+      tile = "Tiled Temporal Required";
+      note = "Avoids OOM spikes during the final decode step.";
+    } else if (res === 720 || frames > 97) {
+      tile = "Tiled Recommended";
+      note = "Keeps peak headroom safe on 12–16 GB cards.";
+    }
+    document.getElementById("vidTileOut").textContent = tile;
+    document.getElementById("vidTileNote").textContent = note;
+
+    const wrap = document.getElementById("vidBlocks");
+    wrap.innerHTML = `<span style="padding:3px 7px;border-radius:5px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;">F0 (Anchor)</span>`;
+    const showMax = Math.min(n, 24);
+    for (let i = 0; i < showMax; i++) {
+      wrap.innerHTML += `<span style="padding:3px 6px;border-radius:5px;background:var(--teal-soft);color:var(--teal);border:1px solid var(--teal);font-size:10.5px;font-weight:600;">4f</span>`;
+    }
+    if (n > showMax) {
+      wrap.innerHTML += `<span style="padding:3px 7px;border-radius:5px;background:var(--surface-alt);color:var(--text-muted);font-size:11px;">+${n - showMax} more blocks</span>`;
+    }
+  }
+  ["vidN","vidFps","vidRes"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateVideoCalc);
+    document.getElementById(id).addEventListener("change", updateVideoCalc);
+  });
+
+  // ========== MODULE 7: COMFYUI INTERACTIVE NODE INSPECTOR ==========
+  const nodeData = {
+    loader: {
+      title: "Load Checkpoint / UNET",
+      dir: "models/checkpoints/ or diffusion_models/",
+      desc: "Loads core denoiser weights. Monolithic SD 1.5/SDXL checkpoints output MODEL, CLIP, and VAE from one node. Modular Flux/Wan/LTX setups use three separate loaders: Load Diffusion Model (models/diffusion_models/), CLIPLoader (models/text_encoders/), and Load VAE (models/vae/)."
+    },
+    clip: {
+      title: "CLIP Text Encode",
+      dir: "models/text_encoders/",
+      desc: "Tokenizes your prompt string into CONDITIONING embeddings. Remember: for guidance-distilled models (Flux/turbo at CFG 1.0), the negative prompt branch cancels out mathematically."
+    },
+    latent: {
+      title: "Empty Latent / VAE Encode",
+      dir: "In-memory tensor",
+      desc: "For Text-to-Image, Empty Latent allocates pure Gaussian noise at (W/8, H/8, C). For Img2Img, VAE Encode compresses your input photo into that same latent space first so KSampler can inject partial noise based on denoise strength."
+    },
+    ksampler: {
+      title: "KSampler",
+      dir: "Core denoising loop",
+      desc: "Runs the iterative solver (Euler, DPM++ 2M, UniPC) over the noise scheduler (Karras, Simple, Beta). Outputs a denoised LATENT tensor — still invisible mathematical numbers until decoded."
+    },
+    vae: {
+      title: "VAE Decode (or Tiled Decode)",
+      dir: "models/vae/",
+      desc: "Expands the denoised latent tensor by 8× spatially (and 4× temporally for video VAEs) back into RGB pixels. If you hit CUDA Out of Memory right at 99%, replace this node with VAE Decode (Tiled)."
+    }
+  };
+  document.querySelectorAll(".comfy-node").forEach(el => {
+    el.addEventListener("click", () => {
+      document.querySelectorAll(".comfy-node").forEach(n => n.classList.remove("selected"));
+      el.classList.add("selected");
+      const info = nodeData[el.getAttribute("data-node")];
+      document.getElementById("niTitle").textContent = info.title;
+      document.getElementById("niDir").textContent = info.dir;
+      document.getElementById("niDesc").textContent = info.desc;
+    });
+  });
+
+  // ========== MODULE 7: LAUNCH FLAG BUILDER ==========
+  function updateFlagBuilder() {
+    const gpu = document.getElementById("flagGpu").value;
+    const net = document.getElementById("flagNet").value;
+    const opt = document.getElementById("flagOpt").value;
+    const flags = ["python main.py"];
+    const notes = [];
+
+    if (gpu === "n24") { flags.push("--preview-method auto"); notes.push("Dynamic VRAM handles offloading automatically on 16–24+ GB NVIDIA cards."); }
+    if (gpu === "n12") { flags.push("--reserve-vram 1", "--preview-method latent2rgb"); notes.push("Reserves 1 GB for the OS/compositor and uses cheap latent RGB previews."); }
+    if (gpu === "n6")  { flags.push("--reserve-vram 0.8", "--cache-none", "--preview-method none"); notes.push("Frees caches between runs to fit tight 6 GB GPUs."); }
+    if (gpu === "amd") { flags.push("--preview-method auto"); notes.push("Verify ROCm PyTorch is installed; add --disable-dynamic-vram --lowvram only on older stacks."); }
+    if (gpu === "mac") { flags.push("--preview-method auto"); notes.push("Uses PyTorch MPS automatically; add --force-fp16 only if you hit precision errors on older macOS."); }
+
+    if (opt === "sage" && gpu.startsWith("n")) { flags.push("--use-sage-attention"); notes.push("SageAttention speeds up DiT and video attention noticeably once sageattention + Triton are installed."); }
+    if (opt === "fp8enc") { flags.push("--fp8_e4m3fn-text-enc"); notes.push("Stores T5-XXL in FP8 (~4–5 GB saved) with virtually identical prompt adherence."); }
+
+    if (net === "lan") { flags.push("--listen 0.0.0.0", "--port 8188"); notes.push("Accessible on your trusted home network. Do NOT forward port 8188 publicly without auth."); }
+    if (net === "offline") { flags.push("--offline", "--disable-metadata"); notes.push("Blocks outbound frontend requests and stops embedding workflow JSON into output PNGs."); }
+    if (net === "local") { notes.push("Binds strictly to 127.0.0.1; access remotely from your Mac via SSH local forwarding (-L 8188:127.0.0.1:8188)."); }
+
+    document.getElementById("flagOutput").textContent = flags.join(" ");
+    document.getElementById("flagExplain").textContent = notes.join(" ");
+  }
+  ["flagGpu","flagNet","flagOpt"].forEach(id => document.getElementById(id).addEventListener("change", updateFlagBuilder));
+  document.getElementById("copyFlagBtn").addEventListener("click", () => {
+    const txt = document.getElementById("flagOutput").textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast("Command copied!")).catch(() => fallbackCopy(txt));
+    } else {
+      fallbackCopy(txt);
+    }
+  });
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast("Command copied!"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // ========== LAB VALIDATORS ==========
+  function renderLabFeedback(targetId, ok, msgs) {
+    const el = document.getElementById(targetId);
+    el.className = "callout " + (ok ? "tip" : "warn");
+    el.innerHTML = `<p><strong>${ok ? "All Checks Passed!" : "Review Needed:"}</strong></p>` +
+      msgs.map(m => `<p style="margin-bottom:4px;">${m}</p>`).join("");
+  }
+
+  document.getElementById("l1CheckBtn").addEventListener("click", () => {
+    const a = document.getElementById("l1Cfg").value === "1";
+    const b = document.getElementById("l1Samp").value === "e20";
+    const c = document.getElementById("l1Enc").value === "fp8";
+    const d = document.getElementById("l1Neg").value === "cancel";
+    const ok = a && b && c && d;
+    renderLabFeedback("l1Result", ok, [
+      `${a ? "\u2713" : "\u2717"} CFG: Distilled Flow Matching DiTs expect CFG 1.0 (embedded guidance handles adherence).`,
+      `${b ? "\u2713" : "\u2717"} Sampler: Euler at 20–24 steps fits straight flow paths cleanly.`,
+      `${c ? "\u2713" : "\u2717"} Text Encoder: FP8 E4M3FN cuts T5-XXL VRAM roughly in half for 12 GB GPUs.`,
+      `${d ? "\u2713" : "\u2717"} Negative Prompt: Cancels out mathematically when CFG = 1.0.`
+    ]);
+    if (ok) { state.completed.lab1 = true; saveState(); updateProgressUI(); }
+  });
+
+  document.getElementById("l2CheckBtn").addEventListener("click", () => {
+    const a = document.getElementById("l2Ctrl").value === "depth";
+    const b = document.getElementById("l2End").value === "60";
+    const c = document.getElementById("l2Lora").value === "bal";
+    const ok = a && b && c;
+    renderLabFeedback("l2Result", ok, [
+      `${a ? "\u2713" : "\u2717"} Control Type: Depth preserves 3D pillar layout while leaving surface textures and reflections open.`,
+      `${b ? "\u2713" : "\u2717"} Schedule: Ending around 60% frees late denoising steps to paint rain shimmer and warm glow.`,
+      `${c ? "\u2713" : "\u2717"} LoRA Stack: Balanced partial weights (~0.65 + ~0.45) prevent additive distortion.`
+    ]);
+    if (ok) { state.completed.lab2 = true; saveState(); updateProgressUI(); }
+  });
+
+  document.getElementById("l3CheckBtn").addEventListener("click", () => {
+    const a = document.getElementById("l3Fill").value === "noise";
+    const b = document.getElementById("l3Out").value === "overlap";
+    const c = document.getElementById("l3Color").value === "cal";
+    const ok = a && b && c;
+    renderLabFeedback("l3Result", ok, [
+      `${a ? "\u2713" : "\u2717"} Mask Fill: Replacing a dark stain requires Latent Noise + feathered edge + high denoise.`,
+      `${b ? "\u2713" : "\u2717"} Outpaint Overlap: A 24–64 px feathered overlap strip avoids abrupt horizon seams.`,
+      `${c ? "\u2713" : "\u2717"} Color Calibration: Histogram matching removes subtle round-trip VAE hue drift.`
+    ]);
+    if (ok) { state.completed.lab3 = true; saveState(); updateProgressUI(); }
+  });
+
+  document.getElementById("l4CheckBtn").addEventListener("click", () => {
+    const a = document.getElementById("l4Frames").value === "121";
+    const b = document.getElementById("l4Model").value === "wan";
+    const c = document.getElementById("l4Prompt").value === "motion";
+    const ok = a && b && c;
+    renderLabFeedback("l4Result", ok, [
+      `${a ? "\u2713" : "\u2717"} Frame Math: 121 = (4 &times; 30) + 1 satisfies 3D causal VAE temporal compression (~5.04 s at 24 fps).`,
+      `${b ? "\u2713" : "\u2717"} Model & License: Wan 2.2 uses Apache 2.0 and fits 16 GB with FP8/offload + tiled decode.`,
+      `${c ? "\u2713" : "\u2717"} Motion Prompting: Avoid re-describing static elements; focus on subject, camera, and environmental motion.`
+    ]);
+    if (ok) { state.completed.lab4 = true; saveState(); updateProgressUI(); }
+  });
+
+  document.getElementById("l5CheckBtn").addEventListener("click", () => {
+    const a = document.getElementById("l5Comfy").value === "ssh";
+    const b = document.getElementById("l5Dt").value === "grpc";
+    const c = document.getElementById("l5Flag").value === "res";
+    const ok = a && b && c;
+    renderLabFeedback("l5Result", ok, [
+      `${a ? "\u2713" : "\u2717"} ComfyUI Access: SSH local forwarding encrypts port 8188 without exposing an unauthenticated UI publicly.`,
+      `${b ? "\u2713" : "\u2717"} Draw Things Offload: Native gRPC Server (port 7859) with TLS powers Server Assist seamlessly.`,
+      `${c ? "\u2713" : "\u2717"} Headroom Flag: --reserve-vram 2 leaves memory free for the OS/other processes.`
+    ]);
+    if (ok) { state.completed.lab5 = true; saveState(); updateProgressUI(); }
+  });
+
+  document.getElementById("l6CheckBtn").addEventListener("click", () => {
+    const a = document.getElementById("l6a").value === "vae";
+    const b = document.getElementById("l6b").value === "nan";
+    const c = document.getElementById("l6c").value === "dir";
+    const d = document.getElementById("l6d").value === "dyn";
+    const ok = a && b && c && d;
+    renderLabFeedback("l6Result", ok, [
+      `${a ? "\u2713" : "\u2717"} Case A: OOM at 99% is a classic VAE decode peak — switch to Tiled VAE Decode.`,
+      `${b ? "\u2713" : "\u2717"} Case B: Flat black square indicates FP16 NaN/overflow — use BF16 or --fp32-vae.`,
+      `${c ? "\u2713" : "\u2717"} Case C: Modular DiT weights belong in models/diffusion_models/ and use Load Diffusion Model.`,
+      `${d ? "\u2713" : "\u2717"} Case D: ComfyUI's Dynamic VRAM supersedes --lowvram unless explicitly disabled.`
+    ]);
+    if (ok) { state.completed.lab6 = true; saveState(); updateProgressUI(); }
+  });
+
+  // ========== 15-QUESTION MASTERY QUIZ ==========
+  const quizQuestions = [
+    {
+      q: "Why do latent diffusion models operate on a compressed tensor instead of raw 1024×1024 RGB pixels?",
+      opts: [
+        "Because RGB pixels cannot represent gradients mathematically",
+        "Spatial 8×8 compression reduces pixel locations by 64×, making iterative denoising far faster and cheaper in memory",
+        "Because GPUs can only process 128×128 textures",
+        "To eliminate the need for a text encoder"
+      ],
+      ans: 1,
+      exp: "An 8× spatial VAE shrinks 1024×1024 to 128×128 (64× fewer spatial locations), concentrating compute on semantic layout rather than imperceptible pixel noise."
+    },
+    {
+      q: "What is the core mathematical difference between DDPM and Rectified Flow Matching?",
+      opts: [
+        "Flow Matching learns a straight velocity vector from noise to data, whereas DDPM predicts noise along a curved variance schedule",
+        "Flow Matching only works for video, never still images",
+        "DDPM uses transformers while Flow Matching only uses CNNs",
+        "Flow Matching requires 100+ sampling steps minimum"
+      ],
+      ans: 0,
+      exp: "Rectified Flow interpolates linearly between noise and data, so simple deterministic ODE solvers like Euler converge with very few steps."
+    },
+    {
+      q: "Which text encoder is typically paired with Flux to understand complex natural-language spatial relationships and typography?",
+      opts: ["A second VAE", "T5-XXL", "ESRGAN", "OpenPose"],
+      ans: 1,
+      exp: "T5-XXL is a 4.7B language model encoder that reads long natural-language sentences accurately, complementing CLIP."
+    },
+    {
+      q: "Why does pushing Classifier-Free Guidance (CFG) above 11–12 cause burnt contrast and neon halos?",
+      opts: [
+        "It disables the VAE decoder",
+        "It extrapolates the difference vector between conditional and unconditional predictions so far that latents clip out of range",
+        "It multiplies resolution by 4×",
+        "It randomly flips the seed mid-generation"
+      ],
+      ans: 1,
+      exp: "CFG computes uncond + scale * (cond - uncond). Excessive scale drives latent magnitudes beyond the distribution the VAE was trained to decode."
+    },
+    {
+      q: "What happens mathematically to your negative prompt when CFG is set to 1.0?",
+      opts: [
+        "It doubles in strength",
+        "It cancels out completely because (1 - CFG) = 0",
+        "It converts into a positive prompt",
+        "It triggers Tiled VAE Decode"
+      ],
+      ans: 1,
+      exp: "Plugging CFG = 1.0 into uncond + 1.0 * (cond - uncond) simplifies purely to cond, eliminating the unconditional/negative branch."
+    },
+    {
+      q: "Why is BF16 generally safer than FP16 against solid-black NaN image outputs?",
+      opts: [
+        "BF16 uses 32 bits instead of 16",
+        "BF16 keeps the full 8-bit exponent range of FP32, avoiding overflow spikes",
+        "FP16 cannot run on NVIDIA GPUs",
+        "BF16 disables cross-attention"
+      ],
+      ans: 1,
+      exp: "BF16 trades a few decimal mantissa bits for FP32's wide dynamic exponent range, preventing high-activation spikes from overflowing to Inf/NaN."
+    },
+    {
+      q: "Which sampling format is deterministic and therefore reproduces the exact same image for a fixed seed and parameter set?",
+      opts: ["Euler (ODE)", "Euler Ancestral (SDE)", "DPM++ SDE", "Any sampler with random noise re-injection"],
+      ans: 0,
+      exp: "ODE solvers like Euler and DPM++ 2M take deterministic steps. Ancestral/SDE samplers inject fresh noise each step, altering convergence."
+    },
+    {
+      q: "What does a LoRA actually store inside its small .safetensors file?",
+      opts: [
+        "A complete copy of the base checkpoint",
+        "Two low-rank matrices (A and B) whose product adds a targeted delta onto frozen base weights",
+        "Only PNG reference images",
+        "Pre-compiled CUDA kernels"
+      ],
+      ans: 1,
+      exp: "Low-Rank Adaptation freezes W and adds (alpha/rank) * (B × A) * strength, allowing compact style or identity specialization."
+    },
+    {
+      q: "When transferring lighting/weather to a photo while keeping architecture fixed, why is ending ControlNet around 60% better than 100%?",
+      opts: [
+        "ControlNet stops working after step 10 anyway",
+        "Releasing guidance late lets the base model synthesize natural reflections, shadows, and surface textures",
+        "It forces the image to become grayscale",
+        "It bypasses the text encoder"
+      ],
+      ans: 1,
+      exp: "Global spatial layout locks during early/mid denoising; freeing the final steps prevents rigid tracing of original lighting edges."
+    },
+    {
+      q: "In Image-to-Image, what does setting denoise strength = 0.40 actually do?",
+      opts: [
+        "Lowers image resolution to 40%",
+        "Encodes the source image, injects noise matching 40% of the schedule, and runs only the final ~40% of denoising steps",
+        "Runs Text-to-Image and blends 40% opacity in pixel space",
+        "Reduces VRAM usage by 60%"
+      ],
+      ans: 1,
+      exp: "Img2Img starts partway down the noise schedule from a partially noised latent of your source image."
+    },
+    {
+      q: "Why do most modern video diffusion models require frame counts following 4n + 1 (like 25, 49, 81, 121)?",
+      opts: [
+        "MP4 files cannot store even frame counts",
+        "3D Causal Video VAEs compress time by 4× while keeping frame 0 anchored cleanly as an individual slice",
+        "To stay under 60 seconds",
+        "For audio sample-rate alignment with MP3"
+      ],
+      ans: 1,
+      exp: "Keeping the first frame unmerged anchors I2V sharply, while subsequent groups of 4 frames compress into single temporal latent slices."
+    },
+    {
+      q: "Which 2026 open-weights video model stands out for generating synchronized video and native audio together in a single forward pass?",
+      opts: ["SDXL", "LTX-2.5", "ESRGAN", "OpenPose"],
+      ans: 1,
+      exp: "LTX-2.5 (22B) uses separate audio and video decoders driven by joint conditioning in one forward pass."
+    },
+    {
+      q: "Why does Draw Things typically run 20–40% faster than standard PyTorch MPS on Apple Silicon Macs?",
+      opts: [
+        "It secretly sends every prompt to a paid cloud server",
+        "It uses native Metal FlashAttention, Hybrid ANE modes, and Apple-optimized 8-bit S / SpinQuant quantization",
+        "It skips the VAE decoder",
+        "It only runs at 256×256 resolution"
+      ],
+      ans: 1,
+      exp: "Draw Things bypasses generic PyTorch MPS overhead with custom Metal kernels and memory-bandwidth-friendly quantization."
+    },
+    {
+      q: "What is the safest way to connect your MacBook Pro browser to ComfyUI running on a Linux GPU workstation?",
+      opts: [
+        "Open port 8188 publicly on your internet router",
+        "Use SSH local port forwarding (ssh -N -L 8188:127.0.0.1:8188 user@host)",
+        "Disable your firewall and share via HTTP",
+        "Run ComfyUI with --cpu"
+      ],
+      ans: 1,
+      exp: "ComfyUI lacks built-in authentication. SSH local forwarding encrypts traffic and keeps port 8188 private."
+    },
+    {
+      q: "ComfyUI completes step 20/20 smoothly, then throws CUDA Out of Memory at 99%. What is the targeted fix?",
+      opts: [
+        "Lower sampling steps to 5",
+        "Switch VAE Decode to VAE Decode (Tiled) (or temporal tiled decode for video / --cpu-vae)",
+        "Increase CFG scale to 10",
+        "Delete the LoRA folder"
+      ],
+      ans: 1,
+      exp: "Finishing all sampler steps before crashing indicates the VAE decode pass spiked VRAM — tiling decodes small patches sequentially."
+    }
+  ];
+
+  function renderQuiz() {
+    const wrap = document.getElementById("quizContainer");
+    wrap.innerHTML = "";
+    let answered = 0, correct = 0;
+    quizQuestions.forEach((item, qi) => {
+      const picked = state.quizAnswers[qi];
+      if (picked !== undefined) {
+        answered++;
+        if (picked === item.ans) correct++;
+      }
+      const qDiv = document.createElement("div");
+      qDiv.className = "quiz-q";
+      const title = document.createElement("div");
+      title.className = "quiz-q-title";
+      title.textContent = `${qi + 1}. ${item.q}`;
+      qDiv.appendChild(title);
+
+      item.opts.forEach((optText, oi) => {
+        const b = document.createElement("button");
+        b.className = "quiz-opt";
+        b.textContent = optText;
+        if (picked !== undefined) {
+          b.disabled = true;
+          if (oi === item.ans) b.classList.add("correct");
+          else if (oi === picked) b.classList.add("wrong");
+        }
+        b.addEventListener("click", () => {
+          state.quizAnswers[qi] = oi;
+          saveState();
+          renderQuiz();
+        });
+        qDiv.appendChild(b);
+      });
+
+      const fb = document.createElement("div");
+      fb.className = "quiz-feedback";
+      if (picked !== undefined) {
+        fb.classList.add("show", picked === item.ans ? "ok" : "bad");
+        fb.innerHTML = `<strong>${picked === item.ans ? "Correct!" : "Not quite."}</strong> ${item.exp}`;
+      }
+      qDiv.appendChild(fb);
+      wrap.appendChild(qDiv);
+    });
+    document.getElementById("quizScoreText").textContent = `${answered} / ${quizQuestions.length} Answered \u2022 ${correct} Correct`;
+  }
+
+  document.getElementById("quizResetBtn").addEventListener("click", () => {
+    state.quizAnswers = {};
+    saveState();
+    renderQuiz();
+    showToast("Quiz answers cleared.");
+  });
+
+  // Boot
+  applyTheme(state.theme || "light");
+  updateProgressUI();
+  updateVramCalc();
+  updateCnSchedule();
+  updateVideoCalc();
+  updateFlagBuilder();
+  renderQuiz();
+  drawDenoiseSim();
+  drawI2ISim();
+  goToView(state.current || "m1");
+})();
+</script>
+</body>
+</html>
