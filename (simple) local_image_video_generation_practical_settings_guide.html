@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local Image &amp; Video Generation — Practical Settings Guide</title>
+<style>
+  :root {
+    --bg: #f6f7fa;
+    --surface: #ffffff;
+    --surface-alt: #f0f2f7;
+    --border: #dde2ec;
+    --border-strong: #c4ccdc;
+    --text: #151a24;
+    --text-secondary: #3f485b;
+    --text-muted: #667189;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --accent-hover: #1d4ed8;
+    --teal: #0f766e;
+    --teal-soft: #f0fdfa;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --rose: #be123c;
+    --rose-soft: #fff1f2;
+    --emerald: #047857;
+    --emerald-soft: #ecfdf5;
+    --code-bg: #111827;
+    --code-text: #f3f4f6;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sidebar-w: 272px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0c1017;
+    --surface: #141a26;
+    --surface-alt: #1c2434;
+    --border: #273248;
+    --border-strong: #394866;
+    --text: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --accent-hover: #93c5fd;
+    --teal: #2dd4bf;
+    --teal-soft: rgba(45, 212, 191, 0.12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.12);
+    --rose: #fb7185;
+    --rose-soft: rgba(251, 113, 133, 0.12);
+    --emerald: #34d399;
+    --emerald-soft: rgba(52, 211, 153, 0.12);
+    --code-bg: #090d14;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    transition: transform 0.22s ease;
+  }
+  .sb-head {
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .brand-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #0f766e);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .sb-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .prog-wrap { margin-top: 12px; }
+  .prog-row {
+    display: flex; justify-content: space-between;
+    font-size: 11.5px; font-weight: 600; color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+  .prog-bar {
+    height: 6px; border-radius: 99px;
+    background: var(--surface-alt); overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--teal));
+    transition: width 0.3s ease;
+  }
+
+  .nav-group { padding: 12px 10px 4px; }
+  .nav-label {
+    font-size: 10.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-muted); padding: 0 10px 6px;
+  }
+  .nav-btn {
+    width: 100%; border: none; background: transparent;
+    color: var(--text-secondary); text-align: left;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    font-size: 13.5px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; gap: 9px;
+    margin-bottom: 2px; font-family: inherit;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .nav-btn:hover { background: var(--surface-alt); color: var(--text); }
+  .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .nav-num {
+    width: 22px; height: 22px; border-radius: 6px;
+    font-size: 11px; font-weight: 700;
+    display: grid; place-items: center;
+    background: var(--surface-alt); color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .nav-btn.active .nav-num { background: var(--accent); color: #fff; }
+  .nav-btn.done .nav-num { background: var(--emerald-soft); color: var(--emerald); }
+  .sb-foot {
+    margin-top: auto; padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 8px;
+  }
+
+  /* Main */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .menu-btn {
+    display: none; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    border-radius: 8px; padding: 6px 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .crumb {
+    font-size: 13px; font-weight: 600; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar-right { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+  .btn-emerald:hover { filter: brightness(0.95); }
+
+  .content {
+    width: 100%; max-width: 920px;
+    margin: 0 auto; padding: 28px 22px 64px;
+  }
+  .panel { display: none; animation: fadeIn 0.18s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  .kicker {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 4px 10px; border-radius: 99px; margin-bottom: 10px;
+  }
+  .kicker.teal { color: var(--teal); background: var(--teal-soft); }
+  h1 { font-size: clamp(24px, 3vw, 32px); line-height: 1.22; letter-spacing: -0.02em; margin: 0 0 10px; }
+  h2 { font-size: 20px; margin: 26px 0 10px; letter-spacing: -0.015em; }
+  h3 { font-size: 16px; margin: 16px 0 6px; }
+  p { margin: 0 0 12px; color: var(--text-secondary); }
+  ul, ol { margin: 0 0 14px; padding-left: 20px; color: var(--text-secondary); }
+  li { margin-bottom: 6px; }
+  strong { color: var(--text); }
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: var(--surface-alt); color: var(--text);
+    padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border);
+  }
+  .lead { font-size: 16.5px; color: var(--text-secondary); margin-bottom: 20px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    box-shadow: var(--shadow); margin: 16px 0;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .card-title { font-size: 15.5px; font-weight: 700; margin: 0; color: var(--text); }
+  .pill {
+    font-size: 11px; font-weight: 700; padding: 3px 8px;
+    border-radius: 99px; background: var(--surface-alt);
+    color: var(--text-secondary); border: 1px solid var(--border);
+  }
+  .pill.low { background: var(--teal-soft); color: var(--teal); border-color: transparent; }
+  .pill.mid { background: var(--emerald-soft); color: var(--emerald); border-color: transparent; }
+  .pill.high { background: var(--rose-soft); color: var(--rose); border-color: transparent; }
+  .pill.blue { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+  .callout {
+    padding: 13px 16px; border-radius: var(--radius-sm);
+    margin: 14px 0; font-size: 14.2px;
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    color: var(--text);
+  }
+  .callout p { color: var(--text); margin-bottom: 5px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+  .callout.tip { border-left-color: var(--teal); background: var(--teal-soft); }
+
+  /* 3-level dial cards */
+  .dial-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .dial-box {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 13.5px;
+  }
+  .dial-box h4 {
+    margin: 4px 0 6px;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .dial-box p { margin: 0; font-size: 13.2px; line-height: 1.5; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px; margin: 14px 0;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px; margin: 14px 0;
+  }
+  .stat {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .stat-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  .stat-v { font-size: 19px; font-weight: 800; color: var(--text); margin-top: 3px; }
+  .stat-s { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .table-wrap {
+    overflow-x: auto; margin: 14px 0;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13.6px; background: var(--surface); }
+  th, td {
+    text-align: left; padding: 10px 12px;
+    border-bottom: 1px solid var(--border); vertical-align: top;
+  }
+  th {
+    background: var(--surface-alt); font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    font-weight: 700; color: var(--text);
+  }
+  tr:last-child td { border-bottom: none; }
+
+  pre {
+    background: var(--code-bg); color: var(--code-text);
+    padding: 12px 14px; border-radius: var(--radius-sm);
+    overflow-x: auto; font-family: var(--mono);
+    font-size: 12.8px; line-height: 1.5; margin: 10px 0;
+  }
+  pre code { background: transparent; border: none; color: inherit; padding: 0; }
+
+  /* Controls */
+  .ctrl-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 14px; margin-bottom: 14px;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 5px; }
+  .ctrl label {
+    font-size: 12.5px; font-weight: 700; color: var(--text);
+    display: flex; justify-content: space-between;
+  }
+  .ctrl label span { color: var(--accent); font-family: var(--mono); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  select {
+    font-family: inherit; font-size: 13.5px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text); width: 100%;
+  }
+
+  /* Quiz */
+  .q-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px;
+  }
+  .q-title { font-weight: 700; font-size: 14.5px; margin-bottom: 9px; color: var(--text); }
+  .q-opt {
+    display: block; width: 100%; text-align: left;
+    padding: 9px 12px; margin-bottom: 6px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text-secondary);
+    font-size: 13.6px; font-family: inherit; cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .q-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .q-opt.correct { border-color: var(--emerald); background: var(--emerald-soft); color: var(--text); font-weight: 600; }
+  .q-opt.wrong { border-color: var(--rose); background: var(--rose-soft); color: var(--text); }
+  .q-opt:disabled { cursor: default; }
+  .q-fb {
+    display: none; margin-top: 8px; padding: 9px 12px;
+    border-radius: var(--radius-sm); font-size: 13.2px;
+  }
+  .q-fb.show { display: block; }
+  .q-fb.ok { background: var(--emerald-soft); border-left: 3px solid var(--emerald); color: var(--text); }
+  .q-fb.bad { background: var(--rose-soft); border-left: 3px solid var(--rose); color: var(--text); }
+
+  .meter-wrap {
+    height: 10px; border-radius: 99px;
+    background: var(--surface-alt); overflow: hidden; margin-top: 6px;
+    border: 1px solid var(--border);
+  }
+  .meter-fill { height: 100%; transition: width 0.25s ease, background 0.25s ease; }
+
+  .foot-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    margin-top: 30px; padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  .toast {
+    position: fixed; bottom: 18px; right: 18px;
+    background: var(--code-bg); color: #fff;
+    padding: 9px 14px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 600;
+    opacity: 0; transform: translateY(8px);
+    transition: all 0.2s ease; pointer-events: none; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.45); z-index: 35;
+  }
+  @media (max-width: 880px) {
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .backdrop.open { display: block; }
+    .menu-btn { display: inline-flex; }
+    .content { padding: 20px 15px 56px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="backdrop" id="backdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="brand">
+        <div class="brand-icon">PG</div>
+        <div>Practical Settings Guide</div>
+      </div>
+      <div class="sb-sub">What Every Dial Does &amp; Why</div>
+      <div class="prog-wrap">
+        <div class="prog-row">
+          <span>Progress</span>
+          <span id="progLabel">0 / 10 Done</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Core Guides</div>
+      <button class="nav-btn active" data-view="g1"><span class="nav-num">1</span><span>The 6 Main Settings</span></button>
+      <button class="nav-btn" data-view="g2"><span class="nav-num">2</span><span>Interactive Dial Simulator</span></button>
+      <button class="nav-btn" data-view="g3"><span class="nav-num">3</span><span>Models &amp; Quality/Speed</span></button>
+      <button class="nav-btn" data-view="g4"><span class="nav-num">4</span><span>Prompting, LoRAs &amp; Controls</span></button>
+      <button class="nav-btn" data-view="g5"><span class="nav-num">5</span><span>Editing, Inpaint &amp; Upscale</span></button>
+      <button class="nav-btn" data-view="g6"><span class="nav-num">6</span><span>Image-to-Video Settings</span></button>
+      <button class="nav-btn" data-view="g7"><span class="nav-num">7</span><span>Draw Things &amp; Linux Setup</span></button>
+      <button class="nav-btn" data-view="g8"><span class="nav-num">8</span><span>Quick-Fix Troubleshooting</span></button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Practice</div>
+      <button class="nav-btn" data-view="labs"><span class="nav-num">L</span><span>4 Setting-Picker Labs</span></button>
+      <button class="nav-btn" data-view="quiz"><span class="nav-num">Q</span><span>10-Question Quick Quiz</span></button>
+    </div>
+
+    <div class="sb-foot">
+      <button class="btn btn-sm" id="themeBtn" style="flex:1;">Dark Mode</button>
+      <button class="btn btn-sm" id="resetBtn">Reset</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn">Menu</button>
+        <div class="crumb" id="crumb">1. The 6 Main Settings</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-sm" id="prevBtn">&larr; Prev</button>
+        <button class="btn btn-primary btn-sm" id="nextBtn">Next &rarr;</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ 1. THE 6 MAIN SETTINGS ============ -->
+      <section class="panel active" id="view-g1">
+        <span class="kicker">Guide 1 &bull; Essential Dials</span>
+        <h1>What Every Main Setting Actually Does</h1>
+        <p class="lead">You do not need to understand the math happening under the hood to get reliable, great-looking results. Whether you open <strong>Draw Things</strong> on your Mac or <strong>ComfyUI</strong> on a Linux machine, you are always adjusting the same six main settings. Below is a clear walkthrough of what each dial changes in your finished image or video, how it affects speed and memory, and real reasons to nudge it up or down.</p>
+
+        <!-- STEPS -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">1. Steps (How Many Passes the AI Takes)</h3>
+            <span class="pill blue">Direct Speed Impact</span>
+          </div>
+          <p>Every image starts as fuzzy random static and gets refined one pass at a time. The early passes decide your big picture—where people stand, camera angle, and bright versus dark areas—while the later passes sharpen smaller details like eyelashes, fabric weave, and reflections. Because every step does roughly the same amount of work, <strong>doubling your steps doubles your wait time</strong>.</p>
+          <div class="dial-grid">
+            <div class="dial-box">
+              <span class="pill low">Low (4–10)</span>
+              <h4>Fast Drafts / Turbo Models</h4>
+              <p>On a regular model, stopping this early leaves faces smudged, lighting flat, and hands messy. However, models labeled <em>Turbo</em>, <em>Schnell</em>, or <em>Distilled</em> are specially built to finish cleanly in 4 to 8 steps—making them ideal when you want to test ten layout ideas in under a minute before committing to a slower final render.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill mid">Sweet Spot (20–30)</span>
+              <h4>Best Daily Balance</h4>
+              <p>This is where almost every standard model (SDXL, Flux Dev, Wan, and LTX) finishes settling fine details and lighting cleanly. Starting around 20–24 steps gives you sharp, complete results without wasting extra minutes waiting for passes that barely change anything visible.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill high">High (40–60+)</span>
+              <h4>Mostly Wasted Time</h4>
+              <p>Once a picture has finished settling, extra steps rarely make it sharper or more accurate. Instead, you wait two or three times longer, and on some models pushing past 40 steps can subtly stiffen textures or introduce minor speckles that were not there at 25 steps.</p>
+            </div>
+          </div>
+          <p style="margin-top:10px;margin-bottom:0;font-size:13.8px;"><strong>When to turn Steps up slightly:</strong> If you are rendering a crowded scene with tiny details (like lace, leaves, or small signage) and notice textures still look slightly soft at 20 steps, try bumping to 28–32 steps before touching any other setting.</p>
+        </div>
+
+        <!-- CFG -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">2. CFG Scale (How Strictly It Follows Your Prompt)</h3>
+            <span class="pill blue">No Speed Impact</span>
+          </div>
+          <p>CFG Scale controls how forcefully the generator obeys your prompt versus relying on its own natural sense of lighting and realism. Think of it like an art director hovering over a painter: a calm voice encourages creativity and natural light, while shouting every instruction makes the painting feel rigid and over-processed. Changing CFG does <strong>not</strong> noticeably change render speed.</p>
+          <div class="dial-grid">
+            <div class="dial-box">
+              <span class="pill low">Low (1.0 – 3.5)</span>
+              <h4>Soft &amp; Natural (Flux Default)</h4>
+              <p>Newer models like <strong>Flux and most Turbo models are designed to run with sampler CFG at <code>1.0</code></strong> because they already have built-in guidance handling prompt obedience. (At <code>1.0</code>, negative prompts are completely ignored—which is why Flux relies on clear positive descriptions instead.) On SDXL, lowering CFG to 2.5–3.5 produces softer, dreamier lighting when normal settings feel too punchy.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill mid">Sweet Spot (4.5 – 7.5)</span>
+              <h4>Balanced &amp; Lifelike</h4>
+              <p>For SDXL and SD 1.5, this middle range reliably honors the objects, colors, and mood you wrote down while preserving realistic shadows, smooth gradients, and natural skin tones. If a render looks slightly dull or ignores a color you asked for, nudge CFG up by 0.5 to 1.0 at a time rather than jumping straight to 10.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill high">High (10 – 15+)</span>
+              <h4>Over-Cooked &amp; Harsh</h4>
+              <p>When CFG is pushed too high, the model tries so hard to exaggerate every word that colors clip into glowing neon, dark shadows crush into flat black, and thin outlines develop crunchy halos. This almost always ruins photographs—it is only occasionally useful if you deliberately want bold, flat poster art or stark comic-book contrast.</p>
+            </div>
+          </div>
+          <p style="margin-top:10px;margin-bottom:0;font-size:13.8px;"><strong>Flux bonus tip:</strong> In ComfyUI and Draw Things, Flux often shows a <em>second</em> slider called <strong>Guidance</strong> (or <em>FluxGuidance</em>). Keep the main sampler CFG at <code>1.0</code> and adjust that separate Guidance slider between <code>2.5</code> and <code>3.5</code> if you want tighter prompt adherence without blowing out colors.</p>
+        </div>
+
+        <!-- SEED -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">3. Seed (The Starting Dice Roll)</h3>
+            <span class="pill blue">No Speed Impact</span>
+          </div>
+          <p>Every time you generate from scratch, your computer rolls a giant starting number called the <strong>Seed</strong> (leaving it at <code>-1</code> or Random rolls a fresh number each run). That single number determines the initial layout, camera framing, and pose before your prompt even finishes shaping the details.</p>
+          <p style="margin-bottom:0;"><strong>Why locking the Seed is your best learning tool:</strong> When you spot a composition you almost love—say the pose is perfect, but the jacket should be burgundy instead of blue—copy that exact seed number and lock it. Now, when you change a word, tweak CFG, or adjust a LoRA slider, the layout stays largely anchored so you can genuinely see what your single tweak actually did instead of comparing two completely unrelated pictures.</p>
+        </div>
+
+        <!-- RESOLUTION -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">4. Resolution / Image Size</h3>
+            <span class="pill blue">Huge Speed &amp; Memory Impact</span>
+          </div>
+          <p>Resolution affects <strong>both</strong> how long you wait and whether your hardware runs out of memory—and it does not scale linearly. Doubling the width and height creates <strong>four times as many pixels</strong>, which slows generation dramatically and spikes memory usage. Just as importantly, every model was trained on a favorite range of canvas sizes; generating far below or far above that comfort zone makes anatomy and framing break down.</p>
+          <div class="dial-grid">
+            <div class="dial-box">
+              <span class="pill low">512 &times; 512 / 480p</span>
+              <h4>Fast Testing</h4>
+              <p>Older SD 1.5 models were built for <code>512&times;512</code> and still look great there. For modern image models like SDXL or Flux, this size is too small for crisp eyes or legible text. For <strong>video</strong>, however, 480p (<code>832&times;480</code>) is the smartest place to test whether motion looks believable before waiting much longer for 720p.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill mid">1024 &times; 1024 (or 720p)</span>
+              <h4>Standard Sweet Spot</h4>
+              <p>SDXL and Flux shine around one million pixels total—that includes square <code>1024&times;1024</code> as well as portrait (<code>896&times;1152</code>, <code>832&times;1216</code>) and widescreen (<code>1216&times;832</code>, <code>1344&times;768</code>) shapes. Picking a matching aspect ratio directly avoids awkward cropping and keeps limbs, faces, and horizon lines properly proportioned.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill high">1536+ / 4K Direct</span>
+              <h4>Slow &amp; Distorted</h4>
+              <p>Trying to generate straight at 2048&times;2048 or 4K forces the model to fill far more canvas than it expects, often inventing extra heads, stretched torsos, or repeating buildings in the background—while risking out-of-memory crashes. The reliable workflow is always: <strong>generate at Standard size first, then run an Upscaler</strong> (covered in Guide 4).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SAMPLER -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">5. Sampler &amp; Scheduler (Drawing Style &amp; Consistency)</h3>
+            <span class="pill blue">Minimal Speed Difference</span>
+          </div>
+          <p>Most apps list twenty or more sampler names, which makes this dropdown feel far more intimidating than it really is. In practice, samplers simply differ in <em>how cleanly they settle toward a final image</em> and <em>whether they add a tiny sprinkle of fresh randomness each step</em>. You only need three dependable choices:</p>
+          <ul>
+            <li><strong>Euler (with Simple or Beta scheduler):</strong> Fast, steady, and strictly repeatable—if you lock the seed and change Steps from 20 to 28, you get the exact same composition with slightly finer detail. Make this your default for <strong>Flux, Wan, and LTX video</strong>.</li>
+            <li><strong>DPM++ 2M (with Karras scheduler):</strong> Equally reliable and repeatable, often finishing crisp edges and fine details slightly faster on older-style models. Make this your everyday choice for <strong>SDXL and SD 1.5</strong>.</li>
+            <li><strong>Euler a or DPM++ SDE:</strong> Deliberately sprinkles a bit of fresh noise back in during each step. That subtle randomness can yield livelier skin pores, film grain, and painterly brushwork—but the trade-off is that <em>changing the step count can noticeably shift a person's pose, expression, or background</em> even when the seed is locked. Use these when exploring creative variations, not when fine-tuning one exact layout.</li>
+          </ul>
+        </div>
+
+        <!-- QUANTIZATION -->
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">6. Quantization / Model Weight Size (FP16, FP8, 8-bit S, 4-bit)</h3>
+            <span class="pill blue">Huge Speed &amp; Memory Impact</span>
+          </div>
+          <p>Modern image and video models are massive—often 12 to 45 gigabytes uncompressed. Quantization simply shrinks how precisely each internal number inside the model file is stored, much like saving a high-resolution photo as a well-compressed JPEG instead of a giant raw camera file so it fits comfortably on your computer and loads much faster.</p>
+          <div class="dial-grid">
+            <div class="dial-box">
+              <span class="pill low">4-bit / GGUF Q4</span>
+              <h4>Smallest &amp; Fits Anywhere</h4>
+              <p>Takes roughly one-third the disk space and memory of a full uncompressed model. Choose this when a large model (like Flux Dev or Wan 2.2) simply will not fit on your GPU or Mac otherwise. Expect a mild trade-off: tiny text, fine hair strands, and complex hands may soften slightly compared to 8-bit or full precision.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill mid">FP8 / 8-bit S (Best Default)</span>
+              <h4>Half the Size, ~Same Quality</h4>
+              <p>Cuts memory usage roughly in half and noticeably speeds up generation—especially on Apple Silicon Macs using Draw Things' <strong><code>8-bit S</code></strong> option, which is tuned specifically for Mac memory bandwidth. For 95% of everyday images and videos, side-by-side differences from full precision are nearly impossible to spot without zooming way in.</p>
+            </div>
+            <div class="dial-box">
+              <span class="pill high">BF16 / FP16 (Full)</span>
+              <h4>Maximum Sharpness</h4>
+              <p>Uncompressed quality with zero rounding loss. Worth choosing when you have generous memory headroom (24 GB+ NVIDIA GPU or 36 GB+ Mac) and are producing final commercial artwork, tiny printed typography, or training custom LoRAs where every bit of fidelity helps.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot-nav">
+          <button class="btn btn-emerald" data-done="g1">Mark Guide 1 Done</button>
+          <button class="btn btn-primary" data-go="g2">Try the Dial Simulator &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ============ 2. INTERACTIVE DIAL SIMULATOR ============ -->
+      <section class="panel" id="view-g2">
+        <span class="kicker teal">Interactive Tool &bull; Trade-Offs</span>
+        <h1>Setting Trade-Off Simulator</h1>
+        <p class="lead">Move the dials below to see how changing settings affects <strong>Speed, Memory Use, Detail/Quality, and Artifact Risk</strong> in plain English—before you waste time waiting on a real render.</p>
+
+        <div class="card">
+          <div class="ctrl-grid">
+            <div class="ctrl">
+              <label for="sModel">Model Family</label>
+              <select id="sModel">
+                <option value="sdxl">SDXL (Fast Photo/Art)</option>
+                <option value="flux" selected>Flux / Modern DiT (Best Text &amp; Prompts)</option>
+                <option value="turbo">Turbo / Schnell (Fast Draft)</option>
+                <option value="video">Wan 2.2 / LTX Video</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label for="sQuant">Compression (Quantization)</label>
+              <select id="sQuant">
+                <option value="full">BF16 / Full Quality</option>
+                <option value="fp8" selected>FP8 / 8-bit S (Recommended)</option>
+                <option value="q4">4-bit / GGUF Q4 (Small RAM)</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label for="sSteps">Steps <span id="sStepsV">22</span></label>
+              <input type="range" id="sSteps" min="4" max="50" value="22">
+            </div>
+            <div class="ctrl">
+              <label for="sCfg">CFG Scale <span id="sCfgV">1.0</span></label>
+              <input type="range" id="sCfg" min="1" max="15" step="0.5" value="1">
+            </div>
+            <div class="ctrl">
+              <label for="sRes">Output Size</label>
+              <select id="sRes">
+                <option value="0.5">Draft (512–768 px)</option>
+                <option value="1" selected>Standard (1024 px / 720p)</option>
+                <option value="2.2">Oversized (1536+ px direct)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <div class="stat" style="margin-bottom:10px;">
+                <div class="stat-k">Render Speed (Relative)</div>
+                <div class="stat-v" id="outSpeed">Balanced</div>
+                <div class="meter-wrap"><div class="meter-fill" id="mSpeed" style="width:55%;background:#2563eb;"></div></div>
+              </div>
+              <div class="stat">
+                <div class="stat-k">Memory Pressure</div>
+                <div class="stat-v" id="outMem">Moderate</div>
+                <div class="meter-wrap"><div class="meter-fill" id="mMem" style="width:45%;background:#0f766e;"></div></div>
+              </div>
+            </div>
+            <div>
+              <div class="stat" style="margin-bottom:10px;">
+                <div class="stat-k">Expected Visual Quality</div>
+                <div class="stat-v" id="outQual">High</div>
+                <div class="meter-wrap"><div class="meter-fill" id="mQual" style="width:85%;background:#047857;"></div></div>
+              </div>
+              <div class="stat">
+                <div class="stat-k">Artifact / Glitch Risk</div>
+                <div class="stat-v" id="outRisk">Low</div>
+                <div class="meter-wrap"><div class="meter-fill" id="mRisk" style="width:15%;background:#be123c;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout tip" id="simAdvice" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g1">&larr; Main Settings</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="g2">Mark Done</button>
+            <button class="btn btn-primary" data-go="g3">Models &amp; Trade-Offs &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. MODELS ============ -->
+      <section class="panel" id="view-g3">
+        <span class="kicker">Guide 2 &bull; Choosing a Model</span>
+        <h1>Which Model Should You Pick?</h1>
+        <p class="lead">Instead of hunting for one "best" model for everything, think of models like camera lenses. Older smaller models are fast and nimble for quick brainstorming or specific art styles, while larger modern models follow complicated sentences, spell real text accurately, and handle realistic lighting much better—at the cost of memory and render time.</p>
+
+        <h2>Image Models</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>When to Reach for It</th><th>Speed &amp; Memory</th><th>Best Starting Settings</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SD 1.5</strong></td>
+                <td>Running on older hardware or an 8 GB Mac/GPU, doing ultra-fast drafts, or tapping into years of niche anime/illustration LoRAs that were only ever trained for SD 1.5.</td>
+                <td>Fastest &bull; Runs smoothly on 8 GB</td>
+                <td>Stay near <code>512&times;512</code>; DPM++ 2M Karras; 20–25 steps; CFG <code>5–7</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>SDXL</strong><br><small>(e.g., Juggernaut, DreamShaper)</small></td>
+                <td>Your versatile everyday workhorse for portraits, concept art, and stylized illustration when you want great aesthetics, fast iteration, and broad ControlNet/LoRA support.</td>
+                <td>Fast &bull; 12–16 GB comfortable</td>
+                <td><code>1024&times;1024</code> (or rectangular equivalents); DPM++ 2M Karras; 22–28 steps; CFG <code>5–7</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Flux Dev / Flux [klein]</strong></td>
+                <td>Any project requiring accurate plain-English instructions ("red mug beside a blue notebook"), readable logos or signage, natural hands, or realistic photographic lighting.</td>
+                <td>Slower &bull; 16–24 GB (pick FP8 or 8-bit S)</td>
+                <td><code>Euler</code>; 20–24 steps; sampler CFG <code>1.0</code>. Avoid quality spam words like "8k masterpiece".</td>
+              </tr>
+              <tr>
+                <td><strong>Flux Schnell / Turbo</strong></td>
+                <td>Rapid brainstorming. Great for testing a dozen compositions, camera angles, or lighting ideas in seconds before rerunning your favorite idea on a slower high-quality model.</td>
+                <td>Very fast &bull; 16 GB usable</td>
+                <td>4–8 steps only; sampler CFG <code>1.0</code>. Raising steps past 8 adds wait time without helping much.</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen Image</strong></td>
+                <td>Direct editing workflows where you tell the model what to change inside an existing picture (such as swapping a jacket color or adjusting lighting) while preserving accurate text.</td>
+                <td>Moderate &bull; 16–24 GB quantized</td>
+                <td>In Draw Things, switch the mode selector to <em>Edit</em> and write clear plain-English instructions.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Image-to-Video Models (Late 2026)</h2>
+        <p>Video models take longer and need more memory than still images because they keep track of motion across dozens of frames at once. Pick your model based on whether you need built-in audio, smooth dynamic action, or commercial licensing:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>When to Reach for It</th><th>Hardware Need</th><th>Practical Trade-Offs</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Wan 2.2</strong></td>
+                <td>General-purpose motion, dynamic action scenes, and commercial projects (released under the permissive Apache 2.0 license).</td>
+                <td>~16–24 GB (quantized/offloaded)</td>
+                <td>Produces strong, steady motion. Generates silent video only—if you need sound effects or speech, add audio in a separate tool.</td>
+              </tr>
+              <tr>
+                <td><strong>LTX-2.5</strong></td>
+                <td>Clips where <strong>synchronized sound and video</strong> matter, or multi-shot sequences that hold the same character and lighting across cuts.</td>
+                <td>24–32+ GB VRAM (heavier model)</td>
+                <td>Generates picture and matched audio in a single run, saving a separate foley/audio pass, though it demands more GPU memory.</td>
+              </tr>
+              <tr>
+                <td><strong>HunyuanVideo 1.5</strong></td>
+                <td>Longer cinematic clips when you are working on a tighter GPU (down to roughly 14 GB with offloading enabled).</td>
+                <td>~14 GB+ with offloading</td>
+                <td>Great visual consistency, silent video only. Double-check its community license if doing commercial work in the EU, UK, or South Korea.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g2">&larr; Dial Simulator</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="g3">Mark Done</button>
+            <button class="btn btn-primary" data-go="g4">Prompting, LoRAs &amp; Controls &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. PROMPTING, LORAS, CONTROLNET ============ -->
+      <section class="panel" id="view-g4">
+        <span class="kicker">Guide 3 &bull; Steering Results</span>
+        <h1>Prompting, LoRAs &amp; ControlNet (By Effect)</h1>
+        <p class="lead">Text prompts get you most of the way to an idea, but words alone are bad at guaranteeing exact poses, matching a real product silhouette, or recreating one consistent character across ten shots. LoRAs handle <em>who or what style</em> appears, while ControlNet handles <em>exact shape and position</em>.</p>
+
+        <h2>1. Prompting Style Depends on Which Model You Use</h2>
+        <ul>
+          <li><strong>For SDXL and SD 1.5 (Keyword / Tag Style):</strong> These models respond well to concise, comma-separated visual phrases ordered from most important to least important—for example: <code>portrait of a barista, warm morning cafe light, shallow depth of field, 35mm film</code>. If one element keeps getting ignored, wrap it in parentheses with a weight slightly above 1.0 like <code>(rainy glass window:1.25)</code>. To tone something down without removing it completely, use a weight below 1.0 like <code>(crowd in background:0.65)</code>.</li>
+          <li><strong>For Flux, Qwen, and Video Models (Plain English):</strong> Treat the prompt like you are briefing a photographer or cinematographer. Describe the <strong>subject, clothing or surface material, lighting source and direction, camera angle, background setting, and any exact text in quotes</strong> (for example: <code>a matte blue ceramic mug resting on oak wood labeled "MORNING"</code>). Avoid buzzword filler like <em>"masterpiece, 8k, ultra HD, trending on artstation"</em>—on modern models those phrases often push images toward an artificial, glossy look rather than realism.</li>
+          <li><strong>When Negative Prompts Actually Help:</strong> Negative prompts tell SDXL and SD 1.5 what to steer away from (such as <code>blurry, watermark, extra fingers, harsh glare</code>). Keep them short and specific—long lists of 40 negative buzzwords rarely help and can dull natural contrast. Remember that on Flux and Turbo models running at <code>CFG 1.0</code>, negative prompts are completely ignored.</li>
+        </ul>
+
+        <h2>2. LoRAs (Mini Add-On Styles, Products, or Characters)</h2>
+        <p>A LoRA is a small add-on file (typically 50–300 MB) that layers a specific art style, lighting look, object, or character onto a matching base model. Two rules save hours of frustration: first, <strong>always match architectures</strong> (an SDXL LoRA will only work properly with an SDXL base model, never with Flux or SD 1.5); second, check the creator's page for a <strong>trigger word</strong>—a short phrase you type in your prompt to wake the LoRA up.</p>
+        <div class="dial-grid">
+          <div class="dial-box">
+            <span class="pill low">Strength 0.3 – 0.5</span>
+            <h4>Subtle Hint</h4>
+            <p>Ideal for gentle lighting looks, film grain, or blending a secondary style into an existing photo aesthetic without overpowering your main model's faces, framing, or color balance.</p>
+          </div>
+          <div class="dial-box">
+            <span class="pill mid">Strength 0.7 – 0.9</span>
+            <h4>Everyday Sweet Spot</h4>
+            <p>Strong, unmistakable character likeness or signature style while leaving the model enough flexibility to generate varied poses and expressions. <strong>If stacking 2 or 3 LoRAs at once</strong>, lower each one (for example, <code>0.65</code> character + <code>0.45</code> lighting) so they collaborate instead of fighting and distorting the image.</p>
+          </div>
+          <div class="dial-box">
+            <span class="pill high">Strength 1.1 – 1.5+</span>
+            <h4>Overpowered</h4>
+            <p>Usually causes rigid poses, warped hands, crunchy high-contrast textures, or the exact same facial expression over and over. If a render suddenly looks noisy or broken after adding a LoRA, lowering its strength is always the first fix to try.</p>
+          </div>
+        </div>
+
+        <h2>3. ControlNet (Locking Geometry From a Reference Image)</h2>
+        <p>ControlNet lets you feed a reference photo or quick sketch into your generation to pin down composition while letting your prompt completely reinvent the look. Each ControlNet type locks something different:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Control Type</th><th>Use It When You Want To...</th><th>What Stays Free to Change</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Canny (Outlines)</strong></td><td>Preserve exact product silhouettes, logos, clean architectural lines, or hand-drawn lineart without shifting edges.</td><td>Surface materials, paint color, time of day, and lighting mood.</td></tr>
+              <tr><td><strong>Depth (3D Layout)</strong></td><td>Keep a room, street, or building's 3D perspective and furniture placement locked while radically changing weather, season, or lighting.</td><td>Fine surface textures, puddles, reflections, and small background details.</td></tr>
+              <tr><td><strong>OpenPose (Skeleton)</strong></td><td>Copy a person's exact stance, head tilt, and hand position from a reference photo without copying who the person is.</td><td>Identity, face, hairstyle, clothing, and entire environment.</td></tr>
+              <tr><td><strong>IP-Adapter / Moodboard</strong></td><td>Borrow the overall color palette, lighting vibe, or illustration style of another image without locking shapes in place.</td><td>Pose, camera angle, framing, and exact object placement.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout tip">
+          <p><strong>The #1 ControlNet Pro Trick (End Step / Ending Percent):</strong> Beginners leave ControlNet turned on from <code>0% &rarr; 100%</code> of the generation, which forces the model to stiffly trace every original edge even during final detail passes. Try lowering the <strong>End Percent to <code>55%–65%</code></strong> (and strength to <code>0.65–0.8</code>). That locks the overall structure during the first half, then frees the model during the final steps to paint convincing reflections, soft shadows, and natural textures.</p>
+        </div>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g3">&larr; Models</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="g4">Mark Done</button>
+            <button class="btn btn-primary" data-go="g5">Editing, Inpaint &amp; Upscale &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5. EDITING, INPAINT, OUTPAINT, UPSCALE ============ -->
+      <section class="panel" id="view-g5">
+        <span class="kicker">Guide 4 &bull; Image-to-Image</span>
+        <h1>Editing Existing Photos: Img2Img, Inpaint &amp; Upscale</h1>
+        <p class="lead">When you already have a good photo, sketch, or previous generation you want to refine, you switch to Image-to-Image (Img2Img). Instead of starting from blank static, the AI starts from your picture—and <strong>Denoising Strength</strong> decides how much permission it has to change what is already there.</p>
+
+        <h2>1. Denoising Strength Cheat Sheet</h2>
+        <p>Think of Denoising Strength like a dial between "light retouching" (low) and "paint right over it from scratch" (high). Always start slightly lower than you think you need—it is faster to nudge it up than to rebuild a lost expression.</p>
+        <div class="dial-grid">
+          <div class="dial-box">
+            <span class="pill low">0.15 – 0.30</span>
+            <h4>Polish &amp; Sharpen</h4>
+            <p>Keeps the exact face, clothing, pose, and colors intact. Ideal as a final finishing pass after upscaling to turn slightly blurry skin, fabric, or foliage crisp without changing who is in the photo.</p>
+          </div>
+          <div class="dial-box">
+            <span class="pill mid">0.35 – 0.55</span>
+            <h4>Restyle or Relight</h4>
+            <p>Preserves silhouettes and overall layout while giving the model room to repaint lighting, weather, time of day, or surface materials (for example, turning a sunny daytime photo into warm candlelight or a watercolor painting).</p>
+          </div>
+          <div class="dial-box">
+            <span class="pill mid">0.60 – 0.80</span>
+            <h4>Big Redesign</h4>
+            <p>Only broad color masses and rough object placement survive. This is the right zone when turning a rough digital sketch, 3D block-out, or mediocre draft into a polished, substantially reimagined image.</p>
+          </div>
+          <div class="dial-box">
+            <span class="pill high">0.85 – 1.00</span>
+            <h4>Complete Replacement</h4>
+            <p>Effectively erases what sat underneath. You rarely use this on a whole image (since it ignores your photo), but it is essential <strong>inside a painted Inpaint mask</strong> when deleting an object or replacing a stain cleanly.</p>
+          </div>
+        </div>
+
+        <h2>2. Inpainting &amp; Outpainting Rules That Prevent Seams</h2>
+        <p>Inpainting edits only the area you paint over with a mask while leaving everything else untouched. Four small settings make the difference between an invisible edit and an obvious patch:</p>
+        <ul>
+          <li><strong>Feather (Blur) Your Mask Edge:</strong> A hard 0 px mask cuts off new lighting on a single pixel, creating a distracting sticker-like outline. Setting a soft <strong>10–20 px feather</strong> fades the edited area gradually into the surrounding photo so grain, shadow, and tone blend invisibly.</li>
+          <li><strong>Choose the Right Fill for Removing vs. Tweaking:</strong> If you are only tweaking something (like changing a blue shirt to red or fixing a stray hair), keep <em>Original</em> pixels inside the mask with denoise <code>0.4–0.65</code>. If you want an object <strong>completely gone</strong> (like removing a coffee cup or dark stain), switch the masked fill to <em>Noise</em> (or latent fill) and raise denoise to <code>0.85–1.0</code>—otherwise a faint ghost shape of the old object bleeds through.</li>
+          <li><strong>Overlap Slightly When Outpainting:</strong> Expanding a narrow photo into widescreen leaves empty borders. Always let your outpaint mask overlap <strong>24–64 px into the original image edge</strong> with gentle feathering so the horizon line, sky gradient, and film grain carry across smoothly without a visible vertical seam.</li>
+          <li><strong>Stop Subtle Color Drift:</strong> Running a photo through editing or upscaling multiple times can slowly shift warm skin tones or exact brand colors. Turn on <strong>Color Calibration</strong> in Draw Things (or a color-match node in ComfyUI) to lock the untouched areas back to your original palette.</li>
+        </ul>
+
+        <h2>3. Which Upscaler Should You Use?</h2>
+        <p>Upscaling enlarges your finished standard-size render to sharp 2K/4K resolution without breaking anatomy:</p>
+        <ul>
+          <li><strong>Simple Pixel Upscaler (ESRGAN / SwinIR):</strong> Finishes in just a few seconds and never hallucinates new details. Choose this whenever preserving <strong>exact logos, small text, product labels, or clean graphic lines</strong> matters most.</li>
+          <li><strong>Tiled Diffusion Upscale (Ultimate SD Upscale):</strong> Slices the enlarged image into overlapping squares and refines each square at low denoise (<code>0.20–0.35</code>). It takes longer, but it adds genuine high-resolution skin pores, fabric weave, and foliage texture for 4K prints—even on modest GPUs.</li>
+          <li><strong>1-Step Restorer (SeedVR2):</strong> A fast modern restoration option supported in both Draw Things and ComfyUI that cleans up compression artifacts, soft edges, and video frames in a single pass.</li>
+        </ul>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g4">&larr; Prompting &amp; Controls</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="g5">Mark Done</button>
+            <button class="btn btn-primary" data-go="g6">Image-to-Video Settings &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 6. IMAGE TO VIDEO ============ -->
+      <section class="panel" id="view-g6">
+        <span class="kicker">Guide 5 &bull; Video</span>
+        <h1>Image-to-Video (I2V) Practical Settings</h1>
+        <p class="lead">Generating video asks your computer to produce dozens of consistent images at once, so small setting mistakes cost far more time than they do with still photos. The golden rule of local video is simple: <strong>always prove your motion on a short, small draft first</strong> before rendering the full HD clip.</p>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Valid Frame Counts (Why Random Numbers Fail)</h3>
+          <p>Most open video models (Wan 2.2, HunyuanVideo 1.5, and LTX) bundle video frames together in groups of four while keeping the very first frame separate so your starting photo stays sharp. In practice, that just means you should stick strictly to these valid frame counts: <strong><code>25, 49, 81, 97, 121</code></strong>. Entering arbitrary numbers like <code>60</code> or <code>100</code> often causes errors, silent trimming, or slightly garbled endings.</p>
+          <div class="table-wrap" style="margin-bottom:0;">
+            <table>
+              <thead><tr><th>Frames</th><th>Length at 16 fps</th><th>Length at 24 fps</th><th>Best Practical Use</th></tr></thead>
+              <tbody>
+                <tr><td><strong>25</strong></td><td>~1.5 seconds</td><td>~1.0 second</td><td>Fastest sanity check—confirm your prompt moves the right part of the image before waiting minutes.</td></tr>
+                <tr><td><strong>49</strong></td><td>~3.0 seconds</td><td>~2.0 seconds</td><td>Quick, punchy product loops, reaction shots, or subtle cinemagraphs.</td></tr>
+                <tr><td><strong>81</strong></td><td>~5.0 seconds</td><td>~3.4 seconds</td><td>Sweet spot when 16 fps motion feels smooth enough and you want shorter wait times.</td></tr>
+                <tr><td><strong>121</strong></td><td>~7.5 seconds</td><td>~5.0 seconds</td><td>Standard cinematic 5-second shot at 24 fps once you have confirmed a good seed and motion prompt.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <h2>Practical Video Tips That Save Hours</h2>
+        <ul>
+          <li><strong>Draft at 480p first, finish at 720p:</strong> Check whether the camera path and subject motion look natural at <code>832&times;480</code> first. Only commit to <code>1280&times;720</code> once you like how the shot moves—a bad prompt at 720p takes many times longer to throw away.</li>
+          <li><strong>Describe only motion, not what is already visible:</strong> Your uploaded starting photo already defines every color, outfit, and background object. Re-describing the entire still image actually fights the photo and causes distracting shimmer. Keep your prompt focused on three clean elements: <strong>(1) subject motion</strong> (<em>"slowly turns toward the camera and blinks naturally"</em>), <strong>(2) camera move</strong> (<em>"smooth, slow dolly-in on a locked tripod"</em>), and <strong>(3) environment motion</strong> (<em>"soft snowflakes drifting across the lens, leaves swaying gently"</em>).</li>
+          <li><strong>Favor steady, realistic motion over wild action:</strong> Asking for a fast 360-degree whip-pan while a character sprints forces the model to guess massive hidden areas instantaneously, which causes faces to melt or limbs to flicker. Subtle camera moves and calm subject actions consistently look far more polished.</li>
+          <li><strong>Turn on Tiled / Temporal VAE Decode if it crashes at the end:</strong> When a video finishes all sampling steps and crashes right at 99%, saving the video frames all at once overflowed your GPU memory. Enabling tiled temporal decoding processes the finished clip in small chunks cleanly without lowering visual quality.</li>
+        </ul>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g5">&larr; Editing &amp; Upscale</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="g6">Mark Done</button>
+            <button class="btn btn-primary" data-go="g7">Draw Things &amp; Linux Setup &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 7. DRAW THINGS & LINUX ============ -->
+      <section class="panel" id="view-g7">
+        <span class="kicker">Guide 6 &bull; Your Tools</span>
+        <h1>Draw Things (Mac) &amp; ComfyUI (Linux) Setup</h1>
+        <p class="lead">Having both an Apple Silicon Mac and access to a Linux GPU workstation gives you the best of both worlds. <strong>Draw Things</strong> is typically 20–40% faster than standard PyTorch on Mac because it is built natively for Apple Silicon, while <strong>ComfyUI on Linux</strong> unlocks massive NVIDIA RTX speed and limitless custom multi-step workflows for heavy video and batch jobs.</p>
+
+        <div class="grid-2">
+          <div class="card" style="margin:0;">
+            <h3 style="margin-top:0;">Use Draw Things (Mac) When...</h3>
+            <ul>
+              <li>You want one-click setup, an intuitive Infinite Canvas for sketching and inpainting, or built-in local LoRA training via its <strong>PEFT</strong> tab without touching Python.</li>
+              <li><strong>Biggest Mac speed boost:</strong> Choose <strong><code>8-bit S</code></strong> (or 4-bit) quantized models in the model list—they dramatically cut memory traffic on M-series Macs and speed up every render.</li>
+              <li><strong>Protect your laptop SSD:</strong> Image and video models grow quickly. In Settings, point <em>External Folder</em> to a fast Thunderbolt/USB4 NVMe drive so your internal Mac drive stays free.</li>
+            </ul>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3 style="margin-top:0;">Use ComfyUI (Linux) When...</h3>
+            <ul>
+              <li>You want chained pipelines (generate &rarr; ControlNet &rarr; crop-and-fix face &rarr; upscale &rarr; animate to video) or automated overnight batch runs on a faster NVIDIA GPU.</li>
+              <li><strong>Number-one folder rule:</strong> All-in-one SDXL/SD 1.5 files go in <code>models/checkpoints/</code>. Newer split models (Flux, Wan, LTX) place files separately in <code>models/diffusion_models/</code>, <code>models/text_encoders/</code>, and <code>models/vae/</code>. If a downloaded model is missing from a dropdown, check which folder it landed in first.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h2>Two Safe Ways to Connect Your Mac to Your Linux Machine</h2>
+        <div class="callout tip">
+          <p><strong>Option A — Drive ComfyUI Safely in Your Mac Browser (Recommended):</strong></p>
+          <p>On your Linux machine, launch ComfyUI with a clean baseline: on 16–24+ GB NVIDIA cards use <code>python main.py --preview-method auto</code> (on 8–12 GB cards add <code>--reserve-vram 1</code> to leave room for the system). ComfyUI has no built-in login screen, so never forward port 8188 publicly on your router. Instead, open <strong>Terminal on your Mac</strong> and run:</p>
+          <pre><code>ssh -N -L 8188:127.0.0.1:8188 youruser@linux-box.local</code></pre>
+          <p>Leave that window open and visit <code>http://127.0.0.1:8188</code> in Safari or Chrome on your Mac. Everything runs encrypted over SSH while feeling completely local.</p>
+        </div>
+        <div class="callout">
+          <p><strong>Option B — Keep Draw Things' Mac Interface, Borrow Linux GPU Speed:</strong></p>
+          <p>If you love Draw Things' Infinite Canvas and sliders, you can run the open-source <strong>Draw Things gRPC Server</strong> on your Linux GPU box (default port <code>7859</code>, with TLS encryption and compression enabled). Then open <em>Server Assist / Remote Server</em> inside Draw Things on your Mac and point it to your Linux machine. You edit and mask comfortably on your laptop while your Linux GPU renders the heavy images and videos.</p>
+        </div>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g6">&larr; Video Settings</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="g7">Mark Done</button>
+            <button class="btn btn-primary" data-go="g8">Quick-Fix Troubleshooting &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 8. TROUBLESHOOTING ============ -->
+      <section class="panel" id="view-g8">
+        <span class="kicker">Guide 7 &bull; Cheat Sheet</span>
+        <h1>Symptom &rarr; Button to Change</h1>
+        <p class="lead">Bookmark this page. Whenever a render looks wrong, match what you see on screen to the single setting change on the right.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Problem You See</th><th>What to Change Right Away</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Neon colors, crunchy darks, halos</strong></td><td>Lower <strong>CFG Scale</strong> (try <code>4.5–6.5</code> on SDXL, or <code>1.0</code> on Flux/Turbo).</td></tr>
+              <tr><td><strong>Ignores my negative prompt</strong></td><td>Check CFG — on Flux/distilled models at <code>CFG 1.0</code>, negative prompts have no effect.</td></tr>
+              <tr><td><strong>Washed-out gray / milky colors</strong></td><td>Wrong or missing <strong>VAE</strong> selected. Match the VAE to the model family.</td></tr>
+              <tr><td><strong>Solid flat black image</strong></td><td>Switch precision from FP16 to <strong>BF16</strong> (or add <code>--fp32-vae</code> in ComfyUI).</td></tr>
+              <tr><td><strong>Crashes out of memory right at 99%</strong></td><td>Turn on <strong>Tiled VAE Decode</strong> (or <code>--cpu-vae</code> as a last resort).</td></tr>
+              <tr><td><strong>Painfully slow per step</strong></td><td>Switch to <strong>FP8 / 8-bit S</strong> quantization, drop oversized resolution, or cut steps above 25.</td></tr>
+              <tr><td><strong>ControlNet looks stiff / traced</strong></td><td>Lower ControlNet strength to <code>0.6–0.75</code> and end it early at <strong><code>55%–65%</code></strong>.</td></tr>
+              <tr><td><strong>Obvious rectangular seam on inpaint</strong></td><td>Increase mask <strong>Feather / Blur</strong> to <code>12–20 px</code> and add overlap for outpainting.</td></tr>
+              <tr><td><strong>Faces warp/flicker in video</strong></td><td>Use calmer camera motion, shorten prompt to motion only, check frame count is <code>25/49/81/121</code>.</td></tr>
+              <tr><td><strong>Model missing from ComfyUI dropdown</strong></td><td>Check folder: SDXL in <code>checkpoints/</code>, modular Flux/Wan in <code>diffusion_models/</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g7">&larr; Mac &amp; Linux Setup</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="g8">Mark Done</button>
+            <button class="btn btn-primary" data-go="labs">Try the 4 Scenario Labs &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LABS ============ -->
+      <section class="panel" id="view-labs">
+        <span class="kicker teal">Hands-On Practice &bull; 4 Fresh Scenarios</span>
+        <h1>Pick-the-Setting Labs</h1>
+        <p class="lead">Apply what you learned to four practical situations you'll actually hit—without repeating the examples from the guide.</p>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Lab 1: Quick Logo Mockup on a Tote Bag</h3>
+          <p>You need 15 layout ideas fast with readable text <code>"OAK &amp; BEAN"</code> on a canvas tote, and your teammate wants the image to look natural, not neon.</p>
+          <div class="ctrl-grid">
+            <div class="ctrl">
+              <label for="pl1m">Best Model</label>
+              <select id="pl1m">
+                <option value="">— Pick —</option>
+                <option value="sd15">SD 1.5 at 512×512</option>
+                <option value="flux">Flux (FP8 / 8-bit S) with CFG 1.0</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label for="pl1c">Prompt Style</label>
+              <select id="pl1c">
+                <option value="">— Pick —</option>
+                <option value="plain">Plain English + quoted exact text</option>
+                <option value="spam">Tags: "masterpiece, 8k, octane, ultra HD"</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="pl1Btn">Check Lab 1</button>
+          <div id="pl1Out" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Lab 2: Turn a Bright Living Room Into Cozy Candlelight</h3>
+          <p>Keep the sofa, window, and coffee table in the exact same spots, while letting shadows fall naturally and candlelight glow across the walls.</p>
+          <div class="ctrl-grid">
+            <div class="ctrl">
+              <label for="pl2t">ControlNet Choice</label>
+              <select id="pl2t">
+                <option value="">— Pick —</option>
+                <option value="depth">Depth Map ending at ~60%</option>
+                <option value="canny">Canny strength 1.3 through 100%</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label for="pl2d">Img2Img Denoise (if starting from photo)</label>
+              <select id="pl2d">
+                <option value="">— Pick —</option>
+                <option value="mid">0.40 – 0.55 (relight while keeping layout)</option>
+                <option value="low">0.15 (tiny polish only)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="pl2Btn">Check Lab 2</button>
+          <div id="pl2Out" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Lab 3: Remove a Coffee Cup From a Wooden Table Photo</h3>
+          <p>You want the cup completely gone with clean wood grain underneath and zero visible box edge.</p>
+          <div class="ctrl-grid">
+            <div class="ctrl">
+              <label for="pl3f">Fill &amp; Denoise Inside Mask</label>
+              <select id="pl3f">
+                <option value="">— Pick —</option>
+                <option value="noise">Noise fill + 0.90 denoise</option>
+                <option value="orig">Original pixels + 0.25 denoise</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label for="pl3e">Mask Edge Setting</label>
+              <select id="pl3e">
+                <option value="">— Pick —</option>
+                <option value="soft">12–20 px feather/blur</option>
+                <option value="hard">0 px sharp binary edge</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="pl3Btn">Check Lab 3</button>
+          <div id="pl3Out" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Lab 4: Animate a Quiet Lighthouse Photo (5 Seconds, 24 fps)</h3>
+          <p>Your Linux machine has 16 GB VRAM and you want gentle waves, a rotating beam, and zero crash at the end.</p>
+          <div class="ctrl-grid">
+            <div class="ctrl">
+              <label for="pl4f">Frame Count</label>
+              <select id="pl4f">
+                <option value="">— Pick —</option>
+                <option value="121">121 frames (~5 s at 24 fps)</option>
+                <option value="120">120 frames (round number)</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <label for="pl4s">Crash Prevention</label>
+              <select id="pl4s">
+                <option value="">— Pick —</option>
+                <option value="tile">Test at 480p first + Tiled VAE Decode</option>
+                <option value="big">Jump straight to 1080p direct</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="pl4Btn">Check Lab 4</button>
+          <div id="pl4Out" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="g8">&larr; Troubleshooting</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" data-done="labs">Mark Labs Done</button>
+            <button class="btn btn-primary" data-go="quiz">Take 10-Question Quiz &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ QUIZ ============ -->
+      <section class="panel" id="view-quiz">
+        <span class="kicker">Final Check &bull; 10 Questions</span>
+        <h1>Practical Quick Quiz</h1>
+        <p class="lead">Fast, practical scenarios—no trivia or equations.</p>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--text-muted);">Score</div>
+            <div style="font-size:24px;font-weight:800;" id="qScore">0 / 10 Answered &bull; 0 Correct</div>
+          </div>
+          <button class="btn btn-sm" id="qReset">Reset Quiz</button>
+        </div>
+        <div id="qWrap"></div>
+
+        <div class="foot-nav">
+          <button class="btn" data-go="labs">&larr; Labs</button>
+          <button class="btn btn-emerald" data-done="quiz">Mark Quiz Done</button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const VIEWS = [
+    { id: "g1", title: "1. The 6 Main Settings" },
+    { id: "g2", title: "2. Interactive Dial Simulator" },
+    { id: "g3", title: "3. Models & Quality/Speed" },
+    { id: "g4", title: "4. Prompting, LoRAs & Controls" },
+    { id: "g5", title: "5. Editing, Inpaint & Upscale" },
+    { id: "g6", title: "6. Image-to-Video Settings" },
+    { id: "g7", title: "7. Draw Things & Linux Setup" },
+    { id: "g8", title: "8. Quick-Fix Troubleshooting" },
+    { id: "labs", title: "4 Setting-Picker Labs" },
+    { id: "quiz", title: "10-Question Quick Quiz" }
+  ];
+
+  const KEY = "ld_practical_guide_v1";
+  let st = { view: "g1", done: {}, q: {}, theme: "light" };
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) st = Object.assign(st, JSON.parse(raw));
+  } catch (e) {}
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const toast = (m) => {
+    const el = document.getElementById("toast");
+    el.textContent = m; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2000);
+  };
+
+  function setTheme(t) {
+    st.theme = t;
+    document.documentElement.setAttribute("data-theme", t);
+    document.getElementById("themeBtn").textContent = t === "dark" ? "Light Mode" : "Dark Mode";
+    save();
+  }
+
+  function renderProgress() {
+    const n = VIEWS.filter(v => st.done[v.id]).length;
+    document.getElementById("progLabel").textContent = `${n} / ${VIEWS.length} Done`;
+    document.getElementById("progFill").style.width = `${Math.round((n / VIEWS.length) * 100)}%`;
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      b.classList.toggle("done", !!st.done[b.dataset.view]);
+    });
+  }
+
+  function go(id) {
+    if (!VIEWS.some(v => v.id === id)) id = "g1";
+    st.view = id; save();
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.getElementById("view-" + id).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === id));
+    const idx = VIEWS.findIndex(v => v.id === id);
+    document.getElementById("crumb").textContent = VIEWS[idx].title;
+    document.getElementById("prevBtn").disabled = idx <= 0;
+    document.getElementById("nextBtn").disabled = idx >= VIEWS.length - 1;
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("backdrop").classList.remove("open");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+  document.querySelectorAll("[data-done]").forEach(b => b.addEventListener("click", () => {
+    const id = b.dataset.done;
+    st.done[id] = !st.done[id];
+    b.textContent = st.done[id] ? "Done \u2713" : "Mark Done";
+    save(); renderProgress();
+    toast(st.done[id] ? "Marked done!" : "Unmarked.");
+  }));
+  document.getElementById("prevBtn").addEventListener("click", () => {
+    const i = VIEWS.findIndex(v => v.id === st.view); if (i > 0) go(VIEWS[i - 1].id);
+  });
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    const i = VIEWS.findIndex(v => v.id === st.view); if (i < VIEWS.length - 1) go(VIEWS[i + 1].id);
+  });
+  document.getElementById("themeBtn").addEventListener("click", () => setTheme(st.theme === "dark" ? "light" : "dark"));
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    st.done = {}; st.q = {}; save(); renderProgress(); renderQuiz(); toast("Progress reset.");
+  });
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("backdrop").classList.toggle("open");
+  });
+  document.getElementById("backdrop").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("backdrop").classList.remove("open");
+  });
+
+  // ========== SIMULATOR ==========
+  function updateSim() {
+    const model = document.getElementById("sModel").value;
+    const quant = document.getElementById("sQuant").value;
+    const steps = +document.getElementById("sSteps").value;
+    const cfg = +document.getElementById("sCfg").value;
+    const res = +document.getElementById("sRes").value;
+    document.getElementById("sStepsV").textContent = steps;
+    document.getElementById("sCfgV").textContent = cfg.toFixed(1);
+
+    const baseCost = { turbo: 0.45, sdxl: 0.75, flux: 1.35, video: 2.3 }[model];
+    const qSpeed = { q4: 0.78, fp8: 0.9, full: 1.25 }[quant];
+    const qMem = { q4: 0.42, fp8: 0.65, full: 1.0 }[quant];
+
+    const timeScore = Math.min(100, Math.round(baseCost * (steps / 18) * res * qSpeed * 42));
+    const speedPct = Math.max(8, 100 - timeScore);
+    const memPct = Math.min(100, Math.round(baseCost * qMem * (res > 1.5 ? 1.4 : res) * 44));
+
+    let qual = 80;
+    if (model === "turbo" && steps >= 4 && steps <= 8) qual = 82;
+    else if (model === "turbo" && steps > 16) qual = 74;
+    else if (steps < 12) qual = 38;
+    else if (steps >= 20 && steps <= 30) qual = 90;
+    else if (steps > 35) qual = 86;
+    if (quant === "q4") qual -= 8;
+    if (quant === "full") qual += 4;
+    if (cfg >= 9.5) qual -= 22;
+    if ((model === "flux" || model === "turbo") && cfg > 3.5) qual -= 18;
+    qual = Math.max(15, Math.min(98, qual));
+
+    let risk = 10;
+    if (cfg >= 10) risk += 55;
+    else if (cfg >= 8.5) risk += 28;
+    if ((model === "flux" || model === "turbo") && cfg >= 3.0) risk += 35;
+    if (res > 1.5) risk += 30;
+    if (quant === "full" && (model === "flux" || model === "video")) risk += 18;
+    risk = Math.min(98, risk);
+
+    const setM = (id, pct) => document.getElementById(id).style.width = pct + "%";
+    setM("mSpeed", speedPct); setM("mMem", memPct); setM("mQual", qual); setM("mRisk", risk);
+
+    document.getElementById("outSpeed").textContent = speedPct > 70 ? "Very Fast" : speedPct > 42 ? "Balanced" : "Slow";
+    document.getElementById("outMem").textContent = memPct > 78 ? "Very High" : memPct > 48 ? "Moderate" : "Light";
+    document.getElementById("outQual").textContent = qual > 82 ? "Sharp & Clean" : qual > 60 ? "Usable Draft" : "Degraded";
+    document.getElementById("outRisk").textContent = risk > 55 ? "High (Glitches Likely)" : risk > 28 ? "Moderate" : "Low";
+
+    const tips = [];
+    if ((model === "flux" || model === "turbo") && cfg > 2.0) tips.push("For Flux and Turbo models, drop CFG down to <strong>1.0</strong> so colors don't look harsh.");
+    if (model === "sdxl" && cfg < 3.5) tips.push("SDXL usually looks sharper with CFG between <strong>4.5 and 7.0</strong>.");
+    if (cfg >= 10) tips.push("CFG is too high—expect glowing neon edges and deep-fried shadows.");
+    if (model === "turbo" && steps > 10) tips.push("Turbo models peak at <strong>4–8 steps</strong>; higher steps just waste time.");
+    if (model !== "turbo" && steps > 34) tips.push("Past ~30 steps, speed slows down sharply for minimal visual gain.");
+    if (res > 1.5) tips.push("Generating oversized directly risks distortion & crashes. Generate at Standard, then <strong>upscale</strong>.");
+    if (quant === "full" && memPct > 75) tips.push("Try <strong>FP8 / 8-bit S</strong> to cut memory sharply with nearly identical look.");
+    if (!tips.length) tips.push("Solid sweet-spot configuration! Fast, clean, and low risk of artifacts.");
+    document.getElementById("simAdvice").innerHTML = tips.map(t => `<p>${t}</p>`).join("");
+  }
+  ["sModel","sQuant","sSteps","sCfg","sRes"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateSim);
+    document.getElementById(id).addEventListener("change", updateSim);
+  });
+
+  // ========== LABS ==========
+  function checkLab(id, ok, msg) {
+    const el = document.getElementById(id);
+    el.className = "callout " + (ok ? "tip" : "warn");
+    el.innerHTML = `<p><strong>${ok ? "Spot on!" : "Try again:"}</strong> ${msg}</p>`;
+  }
+  document.getElementById("pl1Btn").addEventListener("click", () => {
+    const ok = document.getElementById("pl1m").value === "flux" && document.getElementById("pl1c").value === "plain";
+    checkLab("pl1Out", ok, ok ? "Flux excels at readable quoted text using plain English prompts, CFG 1.0, and fast FP8 / 8-bit S." : "SD 1.5 struggles with spelling at 512px, and buzzwords like '8k octane' hurt modern models.");
+  });
+  document.getElementById("pl2Btn").addEventListener("click", () => {
+    const ok = document.getElementById("pl2t").value === "depth" && document.getElementById("pl2d").value === "mid";
+    checkLab("pl2Out", ok, ok ? "Depth ending around 60% keeps furniture locked while freeing candlelight reflections; 0.40–0.55 denoise shifts mood cleanly." : "Canny at 100% traces daylight shadows harshly, and 0.15 denoise barely changes lighting.");
+  });
+  document.getElementById("pl3Btn").addEventListener("click", () => {
+    const ok = document.getElementById("pl3f").value === "noise" && document.getElementById("pl3e").value === "soft";
+    checkLab("pl3Out", ok, ok ? "Noise fill + high denoise erases the cup completely, while 12–20 px feathering hides the edge." : "Original pixels at 0.25 leave the cup ghost behind, and a 0 px edge creates a visible box seam.");
+  });
+  document.getElementById("pl4Btn").addEventListener("click", () => {
+    const ok = document.getElementById("pl4f").value === "121" && document.getElementById("pl4s").value === "tile";
+    checkLab("pl4Out", ok, ok ? "121 frames fits the required 25/49/81/121 sequence (~5 s at 24 fps), and drafting at 480p + Tiled Decode avoids crashes." : "Pick 121 frames (not 120), test motion cheaply at 480p first, and use Tiled VAE Decode.");
+  });
+
+  // ========== 10-QUESTION QUIZ ==========
+  const QS = [
+    { q: "What happens if you raise Steps from 22 to 50 on a standard model?", o: ["Twice as sharp", "Takes ~2× longer with almost zero visual gain", "Cuts memory in half", "Fixes spelling errors"], a: 1, e: "Most standard models peak around 20–28 steps; doubling them mainly doubles wait time." },
+    { q: "Which CFG setting usually causes glowing neon edges and harsh dark shadows?", o: ["1.0", "5.5", "12.5+", "4.0"], a: 2, e: "Very high CFG pushes colors and contrast too hard, creating deep-fried artifacts." },
+    { q: "On Flux or Turbo models at CFG 1.0, what do negative prompts do?", o: ["Double contrast", "Nothing — they are ignored", "Speed up renders", "Fix hands automatically"], a: 1, e: "At CFG 1.0, the negative prompt branch is effectively turned off." },
+    { q: "Why should you lock the Seed while testing different settings?", o: ["It makes images larger", "It keeps the same layout so you can fairly compare one change at a time", "It cuts RAM in half", "It unlocks video mode"], a: 1, e: "Same seed = same starting point, making side-by-side comparisons reliable." },
+    { q: "What is the best practical reason to pick FP8 or Draw Things' 8-bit S?", o: ["It makes images twice the size", "Roughly half the memory and much faster speed with nearly the same quality", "It replaces prompts", "It adds audio"], a: 1, e: "8-bit quantization is the best everyday trade-off for speed, memory, and crispness." },
+    { q: "You want to keep a room's walls and sofa locked while changing daylight to night. What works best?", o: ["Canny at 100%", "Depth ending around 55–65%", "Seed set to -1", "4 steps only"], a: 1, e: "Ending Depth early locks layout first, then lets shadows and reflections render naturally." },
+    { q: "Which Img2Img denoise range polishes blurry details without changing a person's face?", o: ["0.15 – 0.30", "0.70 – 0.85", "0.95 – 1.0", "0.00"], a: 0, e: "Low denoise (0.15–0.30) keeps the original identity and layout intact." },
+    { q: "Which frame count is valid for most open video models (Wan / Hunyuan / LTX)?", o: ["60", "100", "81", "120"], a: 2, e: "Stick to the valid sequence: 25, 49, 81, 97, or 121." },
+    { q: "Your image finishes all 20 steps, then crashes out of memory right at 99%. What do you turn on?", o: ["Higher CFG", "Tiled VAE Decode", "Longer prompt", "50 steps"], a: 1, e: "A crash at the very end points to the final save/decode step — Tiled Decode fixes it." },
+    { q: "What is the safest way to access ComfyUI on your Linux machine from your Mac browser?", o: ["Open port 8188 publicly on your router", "Use SSH local port forwarding (-L 8188:127.0.0.1:8188)", "Turn off your firewall", "Rename the model file"], a: 1, e: "ComfyUI has no built-in login screen; SSH tunneling keeps access private and encrypted." }
+  ];
+
+  function renderQuiz() {
+    const wrap = document.getElementById("qWrap");
+    wrap.innerHTML = "";
+    let ans = 0, ok = 0;
+    QS.forEach((item, i) => {
+      const pick = st.q[i];
+      if (pick !== undefined) { ans++; if (pick === item.a) ok++; }
+      const box = document.createElement("div"); box.className = "q-card";
+      box.innerHTML = `<div class="q-title">${i + 1}. ${item.q}</div>`;
+      item.o.forEach((txt, oi) => {
+        const b = document.createElement("button"); b.className = "q-opt"; b.textContent = txt;
+        if (pick !== undefined) {
+          b.disabled = true;
+          if (oi === item.a) b.classList.add("correct");
+          else if (oi === pick) b.classList.add("wrong");
+        }
+        b.addEventListener("click", () => { st.q[i] = oi; save(); renderQuiz(); });
+        box.appendChild(b);
+      });
+      if (pick !== undefined) {
+        const fb = document.createElement("div");
+        fb.className = "q-fb show " + (pick === item.a ? "ok" : "bad");
+        fb.innerHTML = `<strong>${pick === item.a ? "Correct!" : "Not quite."}</strong> ${item.e}`;
+        box.appendChild(fb);
+      }
+      wrap.appendChild(box);
+    });
+    document.getElementById("qScore").textContent = `${ans} / ${QS.length} Answered \u2022 ${ok} Correct`;
+  }
+  document.getElementById("qReset").addEventListener("click", () => { st.q = {}; save(); renderQuiz(); });
+
+  setTheme(st.theme || "light");
+  renderProgress();
+  updateSim();
+  renderQuiz();
+  go(st.view || "g1");
+})();
+</script>
+</body>
+</html>
