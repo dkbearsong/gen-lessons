@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Game Software Factory — Interactive Course</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef1f7;
+      --ink: #141824;
+      --ink-muted: #525d75;
+      --border: #d8dfec;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --accent-ink: #ffffff;
+      --ok: #0f766e;
+      --ok-soft: #ccfbf1;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --bad: #b91c1c;
+      --bad-soft: #fee2e2;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+      --sidebar-w: 300px;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --font-sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1020;
+      --surface: #12192e;
+      --surface-2: #1a2440;
+      --ink: #e6ecf8;
+      --ink-muted: #9fb0d0;
+      --border: #273459;
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --accent-ink: #0b1020;
+      --ok: #2dd4bf;
+      --ok-soft: rgba(45, 212, 191, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.15);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.15);
+      --code-bg: #070b14;
+      --code-ink: #dbeafe;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); line-height: 1.62; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    /* App Shell */
+    .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100vh; }
+    .app.sidebar-collapsed { grid-template-columns: 0 1fr; }
+
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 18px 14px 36px; z-index: 30; transition: transform 0.2s ease;
+    }
+    .app.sidebar-collapsed .sidebar { overflow: hidden; padding: 0; border-right: none; width: 0; }
+
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 14px; border-bottom: 1px solid var(--border); }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink);
+      display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 0.98rem; line-height: 1.25; }
+    .brand p { margin: 2px 0 0; font-size: 0.76rem; color: var(--ink-muted); }
+
+    .progress-box { margin: 14px 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+    .progress-top { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; margin-bottom: 6px; }
+    .progress-bar { height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s ease; }
+
+    .search-wrap { margin: 0 4px 12px; }
+    .search-wrap input {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 0.86rem;
+    }
+
+    .nav-group { margin-top: 8px; }
+    .nav-group-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      background: none; border: none; padding: 8px 8px; border-radius: 8px;
+      font-size: 0.82rem; font-weight: 700; color: var(--ink-muted); cursor: pointer; text-align: left;
+    }
+    .nav-group-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .nav-lessons { list-style: none; margin: 2px 0 8px; padding: 0; }
+    .nav-lessons[hidden] { display: none; }
+    .nav-link {
+      width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
+      background: none; border: none; text-align: left; font-size: 0.84rem; cursor: pointer; color: var(--ink);
+    }
+    .nav-link:hover { background: var(--surface-2); }
+    .nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .status-dot {
+      width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--border);
+      display: grid; place-items: center; font-size: 0.68rem; flex-shrink: 0;
+    }
+    .nav-link.done .status-dot { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+    /* Topbar & Main */
+    .main-wrap { min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20; height: 58px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 20px;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer; font-size: 0.84rem; font-weight: 600;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { opacity: 0.92; }
+
+    .content-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr) 250px;
+      gap: 28px; max-width: 1220px; width: 100%; margin: 0 auto; padding: 28px 28px 64px;
+    }
+    article { min-width: 0; }
+    .right-rail { position: sticky; top: 82px; align-self: start; }
+    .rail-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .rail-card h3 { margin: 0 0 8px; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); }
+    .toc-list { list-style: none; margin: 0; padding: 0; font-size: 0.84rem; }
+    .toc-list li { margin: 5px 0; }
+
+    .crumb { font-size: 0.8rem; color: var(--ink-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    h2.lesson-title { margin: 6px 0 10px; font-size: 1.95rem; line-height: 1.2; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; font-size: 0.84rem; color: var(--ink-muted); }
+    .pill { padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-weight: 600; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow);
+    }
+    .callout {
+      border-left: 4px solid var(--accent); background: var(--accent-soft);
+      padding: 13px 16px; border-radius: 0 10px 10px 0; margin: 16px 0;
+    }
+    .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .callout.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+
+    details.deep-dive {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+      padding: 12px 16px; margin: 14px 0;
+    }
+    details.deep-dive summary { cursor: pointer; font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 700; }
+
+    .code-wrap { position: relative; margin: 14px 0; }
+    pre {
+      margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--code-bg);
+      color: var(--code-ink); overflow-x: auto; font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.5;
+    }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px; padding: 4px 9px; font-size: 0.75rem;
+      border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(15,23,42,0.85);
+      color: #f8fafc; cursor: pointer;
+    }
+
+    /* Interactive Lab */
+    .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 0.83rem; font-weight: 700; }
+    .field input, .field select, .field textarea {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .stage-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin: 14px 0; }
+    .stage-node {
+      border: 1px solid var(--border); border-radius: 9px; padding: 10px; background: var(--surface-2);
+      font-size: 0.8rem;
+    }
+    .stage-node.pass { border-color: var(--ok); background: var(--ok-soft); }
+    .stage-node.fail { border-color: var(--bad); background: var(--bad-soft); }
+
+    /* Quiz */
+    .q-block { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 12px 0; background: var(--surface-2); }
+    .q-opt { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; cursor: pointer; }
+    .feedback { margin-top: 8px; padding: 9px 12px; border-radius: 8px; font-size: 0.86rem; display: none; }
+    .feedback.show { display: block; }
+    .feedback.pass { background: var(--ok-soft); color: var(--ink); }
+    .feedback.fail { background: var(--bad-soft); color: var(--ink); }
+
+    .lesson-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); }
+
+    .search-results {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%); width: min(680px, 92vw);
+      max-height: 70vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; box-shadow: 0 14px 40px rgba(0,0,0,0.22); z-index: 60; display: none;
+    }
+    .search-results.open { display: block; }
+    .search-item { padding: 10px; border-radius: 8px; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .search-item:hover { background: var(--surface-2); }
+
+    @media (max-width: 1020px) {
+      .content-grid { grid-template-columns: 1fr; }
+      .right-rail { position: static; }
+    }
+    @media (max-width: 820px) {
+      .app, .app.sidebar-collapsed { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; left: 0; top: 0; width: var(--sidebar-w); transform: translateX(-100%);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      }
+      .app.mobile-open .sidebar { transform: translateX(0); }
+    }
+
+    @media print {
+      .sidebar, .topbar, .right-rail, .lesson-nav, .copy-btn, .search-results, .no-print { display: none !important; }
+      .app { grid-template-columns: 1fr; }
+      .content-grid { display: block; padding: 0; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Course navigation">
+      <div class="brand">
+        <div class="brand-badge">GF</div>
+        <div>
+          <h1>AI Game Factory</h1>
+          <p>Inputs, Generation &amp; Revisions</p>
+        </div>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-top">
+          <span>Course Progress</span>
+          <span id="progressText">0 / 0</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="search-wrap">
+        <input type="search" id="searchInput" placeholder="Search lessons, terms, labs..." aria-label="Search course content" />
+      </div>
+
+      <nav id="navTree"></nav>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn" id="toggleSidebarBtn" aria-label="Toggle sidebar">Menu</button>
+          <button class="btn" id="bookmarkBtn" aria-pressed="false">Bookmark</button>
+          <button class="btn btn-primary" id="completeBtn" aria-pressed="false">Mark Complete</button>
+        </div>
+        <div class="topbar-right">
+          <button class="btn" id="themeBtn">Dark Mode</button>
+          <button class="btn" id="printBtn">Print</button>
+        </div>
+      </header>
+
+      <div class="search-results" id="searchResults" role="region" aria-label="Search results"></div>
+
+      <div class="content-grid">
+        <main id="lessonContainer" tabindex="-1"></main>
+
+        <aside class="right-rail" aria-label="Lesson utilities">
+          <div class="rail-card">
+            <h3>On This Page</h3>
+            <ul class="toc-list" id="tocList"></ul>
+          </div>
+          <div class="rail-card">
+            <h3>Learner Notes</h3>
+            <textarea id="notesArea" rows="6" style="width:100%; border-radius:8px; border:1px solid var(--border); background:var(--bg); padding:8px;" placeholder="Notes for this lesson (saved locally in this browser)..."></textarea>
+            <div style="margin-top:8px; display:flex; gap:6px; justify-content:space-between;">
+              <span style="font-size:0.75rem; color:var(--ink-muted);" id="notesStatus">Local only</span>
+              <button class="btn" id="resetProgressBtn" style="padding:4px 8px; font-size:0.75rem;">Reset All</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ai_game_factory_course_v1";
+
+    const COURSE_MODULES = [
+      {
+        id: "overview",
+        title: "0. Course Brief & Roadmap",
+        lessons: [
+          {
+            id: "brief",
+            title: "Course Brief, Outcomes & Architecture Map",
+            duration: "10 min",
+            role: "Orientation",
+            sections: [
+              {
+                heading: "What You Will Be Able to Build",
+                html: `
+                  <p>A <strong>video game generating software factory</strong> is a repeatable, multi-stage pipeline that turns structured creative and technical inputs into playable game artifacts—and accepts scoped revision requests without regenerating the entire build from scratch.</p>
+                  <div class="callout">
+                    <strong>Assumptions &amp; Scope:</strong> Assumes familiarity with basic programming and game loops, not prior LLM orchestration experience. Uses a running example—<em>Orbital Courier</em>, a 2D physics-delivery arcade game—and simulates execution locally in the browser rather than calling live APIs.
+                  </div>
+                  <table>
+                    <thead><tr><th>Outcome ID</th><th>Observable Competency</th><th>Verified In</th></tr></thead>
+                    <tbody>
+                      <tr><td>LO-1</td><td>Design a validated Game Input Spec (GIS) with explicit scope &amp; asset budgets.</td><td>Module 1 &amp; Lab 1</td></tr>
+                      <tr><td>LO-2</td><td>Partition generation into deterministic planner, code, asset, and config stages.</td><td>Module 2</td></tr>
+                      <tr><td>LO-3</td><td>Route revision requests into minimal patch plans with regression guards.</td><td>Module 3 &amp; Simulator</td></tr>
+                      <tr><td>LO-4</td><td>Enforce headless compile, schema, and playtest gates before artifact release.</td><td>Module 4 &amp; Assessment</td></tr>
+                      <tr><td>LO-5</td><td>Contain retry loops, context drift, and cost spikes with versioned snapshots.</td><td>Module 5 &amp; Capstone</td></tr>
+                    </tbody>
+                  </table>
+                `
+              },
+              {
+                heading: "Factory Dataflow at a Glance",
+                html: `
+                  <div class="stage-strip">
+                    <div class="stage-node"><strong>1. Input &amp; Spec</strong><br/>Schema + budgets</div>
+                    <div class="stage-node"><strong>2. Planner</strong><br/>Task DAG &amp; contracts</div>
+                    <div class="stage-node"><strong>3. Generators</strong><br/>Code, levels, audio</div>
+                    <div class="stage-node"><strong>4. Verifiers</strong><br/>Build + bot playtest</div>
+                    <div class="stage-node"><strong>5. Revision Loop</strong><br/>Diff patch + re-gate</div>
+                  </div>
+                  <p>Unlike single-prompt "vibe coding," a factory separates <em>intent</em> (what the player or designer wants), <em>state</em> (versioned files and seeds), <em>synthesis</em> (bounded model calls), and <em>proof</em> (automated checks).</p>
+                `
+              }
+            ],
+            quiz: [
+              {
+                q: "Why does a game software factory separate the Spec Compiler from code generation?",
+                options: [
+                  "To eliminate the need for automated testing",
+                  "To turn ambiguous creative wishes into enforceable constraints and budgets before spending compute",
+                  "Because LLMs cannot output JSON or configuration files"
+                ],
+                answer: 1,
+                why: "Validating scope, physics bounds, and asset limits upfront prevents unbuildable code and wasted revision cycles."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mod-inputs",
+        title: "1. Inputs & Spec Compilation",
+        lessons: [
+          {
+            id: "gis-schema",
+            title: "Designing the Game Input Spec (GIS)",
+            duration: "18 min",
+            role: "Foundations",
+            sections: [
+              {
+                heading: "Concept Breakdown: Game Input Spec",
+                html: `
+                  <p><strong>What it is:</strong> A typed, versioned manifest combining creative direction, mechanics parameters, target engine constraints, and resource budgets.</p>
+                  <p><strong>Why it exists:</strong> Free-text prompts silently invent conflicting rules (e.g., "zero-gravity metroidvania with 60-second arcade runs and 4K PBR bosses").</p>
+                  <p><strong>How it works:</strong> The factory runs a <em>Spec Compiler</em> that normalizes defaults, flags contradictions, assigns a deterministic <code>seed</code>, and freezes a <code>spec_hash</code>.</p>
+                  <div class="code-wrap">
+                    <button class="copy-btn" data-copy="gisSample">Copy</button>
+                    <pre id="gisSample">{
+  "spec_version": "1.0.0",
+  "project": "orbital-courier",
+  "seed": 40912,
+  "target": { "engine": "canvas-2d-ts", "fps_target": 60, "max_entities": 250 },
+  "mechanics": { "thrust": 420, "drag": 0.985, "fuel_cap": 100, "win_condition": "deliver_5_crates" },
+  "budgets": { "max_files": 18, "max_revision_tokens": 24000, "max_retries_per_gate": 2 }
+}</pre>
+                  </div>
+                `
+              },
+              {
+                heading: "Tradeoffs & Failure Modes",
+                html: `
+                  <ul>
+                    <li><strong>Over-constraining:</strong> Rigid schemas can stifle emergent level variety if designers cannot express custom hooks.</li>
+                    <li><strong>Under-constraining:</strong> Missing coordinate units or frame-rate assumptions causes physics tunneling after revisions.</li>
+                  </ul>
+                  <details class="deep-dive">
+                    <summary>Exercise: Audit a Contradictory Input Request</summary>
+                    <p><strong>Scenario:</strong> A user asks for "an infinite open-world MMORPG with hand-painted 8-frame sprites, generated in 1 build with 0 revision budget."</p>
+                    <p><strong>Task:</strong> Identify which constraints must be rejected or downgraded before synthesis.</p>
+                    <p><strong>Solution:</strong> Reject MMORPG networking and zero-revision guarantees; propose a single-sector arcade prototype with explicit revision budget (e.g., 3 loops).</p>
+                  </details>
+                `
+              }
+            ],
+            quiz: [
+              {
+                q: "What should a Spec Compiler do when a request exceeds the configured entity budget?",
+                options: [
+                  "Silently clamp or reject with a structured scope warning before code generation",
+                  "Ignore the budget and ask the coder agent to optimize later",
+                  "Delete the project seed"
+                ],
+                answer: 0,
+                why: "Early rejection or explicit downgrade keeps downstream agents aligned with real hardware limits."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mod-pipeline",
+        title: "2. Multi-Stage Generation Pipeline",
+        lessons: [
+          {
+            id: "dag-workers",
+            title: "Planner DAG, Code Synthesis & Asset Contracts",
+            duration: "22 min",
+            role: "Architecture",
+            sections: [
+              {
+                heading: "Partitioning Work Into Bounded Stages",
+                html: `
+                  <p>A monolithic "generate whole game" call fails on cross-file drift. Instead, compile the GIS into a <strong>Directed Acyclic Graph (DAG)</strong> of narrow worker jobs:</p>
+                  <ol>
+                    <li><strong>Architecture Planner:</strong> Emits module boundaries, event names, and shared types.</li>
+                    <li><strong>Simulation &amp; Physics Worker:</strong> Implements fixed-timestep movement and collision math.</li>
+                    <li><strong>Content &amp; Level Worker:</strong> Produces declarative JSON/level data referencing typed IDs.</li>
+                    <li><strong>Presentation &amp; Audio Worker:</strong> Generates sprite atlases, palette tokens, or synth cues matching manifest keys.</li>
+                  </ol>
+                  <div class="callout warn">
+                    <strong>Contract Rule:</strong> Workers communicate through versioned interfaces (types and asset manifests), never by assuming another worker's internal helper names.
+                  </div>
+                `
+              }
+            ],
+            quiz: [
+              {
+                q: "Which artifact best stabilizes parallel generation across physics and level workers?",
+                options: [
+                  "Shared typed interfaces and an asset manifest ID table",
+                  "A single 10,000-line prompt transcript",
+                  "Randomly generated runtime strings"
+                ],
+                answer: 0,
+                why: "Explicit contracts let independent workers produce compatible modules without circular dependencies."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mod-revisions",
+        title: "3. Revision Loops, Diffs & Patch Routing",
+        lessons: [
+          {
+            id: "patch-routing",
+            title: "Scoped Revisions Without Context Rot",
+            duration: "24 min",
+            role: "Core Mechanism",
+            sections: [
+              {
+                heading: "Turning Feedback Into Minimal Patches",
+                html: `
+                  <p>In a real game factory, <strong>revisions</strong> are the primary product. A user might say: <em>"Make ship braking snappier, add a hazard ring around stations, and keep crate physics identical."</em></p>
+                  <p>The <strong>Revision Router</strong> classifies each clause into:</p>
+                  <ul>
+                    <li><strong>Parameter patch:</strong> Config/constant update (lowest risk, fastest re-gate).</li>
+                    <li><strong>Local module patch:</strong> Targeted diff on 1–2 files with pinned invariants.</li>
+                    <li><strong>Structural migration:</strong> Requires re-running dependent DAG nodes and re-validating contracts.</li>
+                  </ul>
+                  <div class="code-wrap">
+                    <button class="copy-btn" data-copy="revSchema">Copy</button>
+                    <pre id="revSchema">{
+  "revision_id": "rev-004",
+  "base_snapshot": "snap-003",
+  "requests": [
+    { "clause": "snappier braking", "class": "param_patch", "targets": ["src/config/physics.json"] },
+    { "clause": "station hazard ring", "class": "local_module", "targets": ["src/render/stations.ts"] }
+  ],
+  "invariants": ["win_condition_unchanged", "seed_40912_replayable"]
+}</pre>
+                  </div>
+                `
+              }
+            ],
+            quiz: [
+              {
+                q: "Why should revision requests declare invariants (like replayability or unchanged win conditions)?",
+                options: [
+                  "So the patcher can silently rewrite unrelated systems",
+                  "So verification gates can detect regressions caused by over-broad edits",
+                  "To disable diffing during builds"
+                ],
+                answer: 1,
+                why: "Invariants turn subjective 'don't break the game' expectations into testable post-patch assertions."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mod-verify",
+        title: "4. Verification & Headless Playtesting",
+        lessons: [
+          {
+            id: "gates",
+            title: "Compile, Schema, Determinism & Bot Gates",
+            duration: "19 min",
+            role: "Verification",
+            sections: [
+              {
+                heading: "Defense-in-Depth Quality Gates",
+                html: `
+                  <p>Never promote a generated or revised build solely on model self-reporting. Stack cheap gates before expensive ones:</p>
+                  <table>
+                    <thead><tr><th>Gate</th><th>What It Catches</th><th>Typical Cost</th></tr></thead>
+                    <tbody>
+                      <tr><td>Schema &amp; Lint</td><td>Malformed JSON, missing asset keys, banned imports</td><td>Milliseconds</td></tr>
+                      <tr><td>Typecheck &amp; Build</td><td>Broken contracts, unreachable code, bundle errors</td><td>Seconds</td></tr>
+                      <tr><td>Headless Bot Run</td><td>NaN positions, softlocks, unwinnable spawns, FPS drops</td><td>Seconds–Minutes</td></tr>
+                      <tr><td>Visual / Frame Diff</td><td>Clipped HUD, invisible sprites, contrast regressions</td><td>Moderate</td></tr>
+                    </tbody>
+                  </table>
+                `
+              }
+            ],
+            quiz: [
+              {
+                q: "In what order should factory verification gates run?",
+                options: [
+                  "Visual inspection first, schema checks last",
+                  "Cheapest deterministic gates (schema, types, build) first, then simulation and visual checks",
+                  "All gates in random order"
+                ],
+                answer: 1,
+                why: "Failing fast on syntax or contract errors saves compute before running scripted playtests."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mod-ops",
+        title: "5. Failure Modes, Budgets & Snapshots",
+        lessons: [
+          {
+            id: "resilience",
+            title: "Containing Retry Storms, Drift & Cost",
+            duration: "17 min",
+            role: "Operations",
+            sections: [
+              {
+                heading: "Operational Guardrails",
+                html: `
+                  <ul>
+                    <li><strong>Retry caps &amp; circuit breakers:</strong> If the same gate fails twice on the same diff, stop blind regeneration and emit a structured diagnostic for human or planner escalation.</li>
+                    <li><strong>Immutable snapshots:</strong> Every accepted revision creates a new snapshot ID (<code>snap-003</code> → <code>snap-004</code>) so rollback is instantaneous.</li>
+                    <li><strong>Sandboxed execution:</strong> Run generated scripts and asset decoders inside isolated workers with CPU/memory/network limits.</li>
+                  </ul>
+                  <div class="callout ok">
+                    <strong>Production Habit:</strong> Attach the failing gate trace and <em>exact</em> invariant diff to the next revision prompt—never dump full repo history on retry.
+                  </div>
+                `
+              }
+            ],
+            quiz: [
+              {
+                q: "What is the safest response when a revision triggers repeated identical compile errors?",
+                options: [
+                  "Increase retries to 50 with a larger context dump",
+                  "Trip the retry cap, revert to the last green snapshot, and route a targeted diagnostic",
+                  "Overwrite the base spec version"
+                ],
+                answer: 1,
+                why: "Unbounded retries burn budget while reinforcing bad assumptions; snapshots preserve a known-good build."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mod-lab",
+        title: "6. Interactive Simulator & Capstone",
+        lessons: [
+          {
+            id: "factory-lab",
+            title: "Factory Pipeline & Revision Simulator (Lab)",
+            duration: "25 min",
+            role: "Hands-On Lab",
+            sections: [
+              {
+                heading: "Simulated Factory Control Deck",
+                html: `
+                  <p>Configure a game input spec, submit a revision request, and run the simulated factory pipeline to inspect stage outcomes, patch routing, and budget consumption.</p>
+                  <div class="card">
+                    <div class="lab-grid">
+                      <div class="field">
+                        <label for="labGenre">Core Loop</label>
+                        <select id="labGenre">
+                          <option value="arcade-physics">2D Physics Delivery (Orbital Courier)</option>
+                          <option value="arena-shooter">Twin-Stick Arena</option>
+                          <option value="puzzle-grid">Turn-Based Grid Puzzle</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="labRevision">Revision Request</label>
+                        <select id="labRevision">
+                          <option value="param">Tune braking &amp; dash cooldown (param_patch)</option>
+                          <option value="module">Add hazard rings &amp; telegraph UI (local_module)</option>
+                          <option value="scope">Switch to 64-player open world (scope_conflict)</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="labBudget">Revision Token Budget</label>
+                        <input id="labBudget" type="number" min="4000" max="100000" step="2000" value="24000" />
+                      </div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button class="btn btn-primary" id="runSimBtn">Run Build &amp; Revision</button>
+                      <button class="btn" id="rollbackSimBtn">Rollback Snapshot</button>
+                    </div>
+                    <div class="stage-strip" id="labStages"></div>
+                    <div class="code-wrap">
+                      <pre id="labOutput">Ready. Click "Run Build & Revision" to inspect snapshot state.</pre>
+                    </div>
+                  </div>
+                `
+              },
+              {
+                heading: "Capstone Blueprint & Acceptance Criteria",
+                html: `
+                  <p><strong>Deliverable:</strong> Design an end-to-end specification for a 3-revision factory run on your own mini-game.</p>
+                  <ul>
+                    <li><strong>Milestone 1:</strong> Validated GIS JSON + seed + budget table.</li>
+                    <li><strong>Milestone 2:</strong> DAG task graph with at least one typed contract between code and level data.</li>
+                    <li><strong>Milestone 3:</strong> Two revision patches (one parameter, one local module) with invariant assertions and rollback proof.</li>
+                  </ul>
+                `
+              }
+            ],
+            quiz: [
+              {
+                q: "In the simulator, what happens when a revision requests a 64-player open world under a single-build arcade budget?",
+                options: [
+                  "The spec/revision gate flags a scope conflict instead of silently shipping broken netcode",
+                  "It automatically passes all headless bot checks",
+                  "It deletes the snapshot history"
+                ],
+                answer: 0,
+                why: "Scope-conflict detection protects the factory from unbuildable deltas."
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const ALL_LESSONS = COURSE_MODULES.flatMap((m, mi) =>
+      m.lessons.map((l, li) => ({ ...l, moduleId: m.id, moduleTitle: m.title, index: COURSE_MODULES.slice(0, mi).reduce((a, x) => a + x.lessons.length, 0) + li }))
+    );
+
+    const defaultState = () => ({
+      currentId: ALL_LESSONS[0].id,
+      completed: [],
+      bookmarks: [],
+      notes: {},
+      theme: "light",
+      simSnap: 0,
+      simHistory: []
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function currentLesson() {
+      return ALL_LESSONS.find(l => l.id === state.currentId) || ALL_LESSONS[0];
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeBtn").textContent = state.theme === "dark" ? "Light Mode" : "Dark Mode";
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("navTree");
+      nav.innerHTML = "";
+      COURSE_MODULES.forEach(mod => {
+        const group = document.createElement("div");
+        group.className = "nav-group";
+        const btn = document.createElement("button");
+        btn.className = "nav-group-btn";
+        btn.innerHTML = `<span>${mod.title}</span><span>▾</span>`;
+        const ul = document.createElement("ul");
+        ul.className = "nav-lessons";
+        btn.addEventListener("click", () => {
+          ul.hidden = !ul.hidden;
+        });
+
+        mod.lessons.forEach(lesson => {
+          const li = document.createElement("li");
+          const a = document.createElement("button");
+          const isDone = state.completed.includes(lesson.id);
+          const isActive = lesson.id === state.currentId;
+          a.className = `nav-link ${isActive ? "active" : ""} ${isDone ? "done" : ""}`;
+          a.innerHTML = `<span class="status-dot">${isDone ? "✓" : ""}</span><span>${lesson.title}</span>`;
+          a.addEventListener("click", () => selectLesson(lesson.id));
+          li.appendChild(a);
+          ul.appendChild(li);
+        });
+
+        group.appendChild(btn);
+        group.appendChild(ul);
+        nav.appendChild(group);
+      });
+
+      const doneCount = state.completed.length;
+      const total = ALL_LESSONS.length;
+      document.getElementById("progressText").textContent = `${doneCount} / ${total}`;
+      document.getElementById("progressFill").style.width = `${total ? Math.round((doneCount / total) * 100) : 0}%`;
+    }
+
+    function renderLesson() {
+      const lesson = currentLesson();
+      const container = document.getElementById("lessonContainer");
+      const idx = ALL_LESSONS.findIndex(l => l.id === lesson.id);
+
+      const sectionsHtml = lesson.sections.map((s, i) => `
+        <section class="card" id="sec-${i}">
+          <h3>${s.heading}</h3>
+          ${s.html}
+        </section>
+      `).join("");
+
+      const quizHtml = lesson.quiz && lesson.quiz.length ? `
+        <section class="card" id="sec-quiz">
+          <h3>Knowledge Check</h3>
+          ${lesson.quiz.map((q, qi) => `
+            <div class="q-block" data-qi="${qi}">
+              <p><strong>Q${qi + 1}.</strong> ${q.q}</p>
+              ${q.options.map((opt, oi) => `
+                <label class="q-opt">
+                  <input type="radio" name="q-${lesson.id}-${qi}" value="${oi}" />
+                  <span>${opt}</span>
+                </label>
+              `).join("")}
+              <button class="btn" style="margin-top:8px;" onclick="gradeQuiz('${lesson.id}', ${qi}, ${q.answer})">Check Answer</button>
+              <div class="feedback" id="fb-${lesson.id}-${qi}"></div>
+            </div>
+          `).join("")}
+        </section>
+      ` : "";
+
+      container.innerHTML = `
+        <div class="crumb">${lesson.moduleTitle}</div>
+        <h2 class="lesson-title">${lesson.title}</h2>
+        <div class="meta-row">
+          <span class="pill">${lesson.role}</span>
+          <span class="pill">${lesson.duration}</span>
+          <span class="pill">Lesson ${idx + 1} of ${ALL_LESSONS.length}</span>
+        </div>
+        ${sectionsHtml}
+        ${quizHtml}
+        <div class="lesson-nav">
+          <button class="btn" ${idx === 0 ? "disabled" : ""} id="prevLessonBtn">← Previous</button>
+          <button class="btn btn-primary" ${idx === ALL_LESSONS.length - 1 ? "disabled" : ""} id="nextLessonBtn">Next →</button>
+        </div>
+      `;
+
+      // TOC
+      const toc = document.getElementById("tocList");
+      toc.innerHTML = lesson.sections.map((s, i) => `<li><a href="#sec-${i}">${s.heading}</a></li>`).join("") +
+        (lesson.quiz?.length ? `<li><a href="#sec-quiz">Knowledge Check</a></li>` : "");
+
+      // Topbar states
+      const isBookmarked = state.bookmarks.includes(lesson.id);
+      const isDone = state.completed.includes(lesson.id);
+      const bmBtn = document.getElementById("bookmarkBtn");
+      const cpBtn = document.getElementById("completeBtn");
+      bmBtn.textContent = isBookmarked ? "Bookmarked" : "Bookmark";
+      bmBtn.setAttribute("aria-pressed", String(isBookmarked));
+      cpBtn.textContent = isDone ? "Completed" : "Mark Complete";
+      cpBtn.setAttribute("aria-pressed", String(isDone));
+
+      // Notes
+      document.getElementById("notesArea").value = state.notes[lesson.id] || "";
+
+      // Prev / Next
+      document.getElementById("prevLessonBtn")?.addEventListener("click", () => idx > 0 && selectLesson(ALL_LESSONS[idx - 1].id));
+      document.getElementById("nextLessonBtn")?.addEventListener("click", () => idx < ALL_LESSONS.length - 1 && selectLesson(ALL_LESSONS[idx + 1].id));
+
+      // Copy buttons
+      container.querySelectorAll(".copy-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const el = document.getElementById(btn.dataset.copy);
+          if (el && navigator.clipboard) {
+            navigator.clipboard.writeText(el.textContent).then(() => {
+              btn.textContent = "Copied";
+              setTimeout(() => (btn.textContent = "Copy"), 1200);
+            });
+          }
+        });
+      });
+
+      // Lab wiring if present
+      if (lesson.id === "factory-lab") wireLab();
+
+      location.hash = `#lesson=${lesson.id}`;
+    }
+
+    window.gradeQuiz = function(lessonId, qi, correctIdx) {
+      const lesson = ALL_LESSONS.find(l => l.id === lessonId);
+      const q = lesson.quiz[qi];
+      const chosen = document.querySelector(`input[name="q-${lessonId}-${qi}"]:checked`);
+      const fb = document.getElementById(`fb-${lessonId}-${qi}`);
+      if (!chosen) {
+        fb.className = "feedback show fail";
+        fb.textContent = "Select an option before checking.";
+        return;
+      }
+      const ok = Number(chosen.value) === correctIdx;
+      fb.className = `feedback show ${ok ? "pass" : "fail"}`;
+      fb.textContent = (ok ? "Correct: " : "Not quite: ") + q.why;
+    };
+
+    function wireLab() {
+      const runBtn = document.getElementById("runSimBtn");
+      const rbBtn = document.getElementById("rollbackSimBtn");
+      const stagesEl = document.getElementById("labStages");
+      const outEl = document.getElementById("labOutput");
+
+      const renderStages = (results) => {
+        stagesEl.innerHTML = results.map(r => `
+          <div class="stage-node ${r.ok ? "pass" : "fail"}">
+            <strong>${r.name}</strong><br/>${r.status}
+          </div>
+        `).join("");
+      };
+
+      runBtn.addEventListener("click", () => {
+        const genre = document.getElementById("labGenre").value;
+        const rev = document.getElementById("labRevision").value;
+        const budget = Number(document.getElementById("labBudget").value) || 24000;
+
+        const isConflict = rev === "scope";
+        const estTokens = rev === "param" ? 4200 : rev === "module" ? 13800 : 68000;
+        const withinBudget = estTokens <= budget;
+
+        const stages = [
+          { name: "Spec Gate", ok: !isConflict, status: isConflict ? "Scope conflict" : "Valid GIS" },
+          { name: "Router", ok: !isConflict, status: isConflict ? "Escalated" : (rev === "param" ? "param_patch" : "local_module") },
+          { name: "Budget Gate", ok: withinBudget, status: `${estTokens} / ${budget} tok` },
+          { name: "Bot Playtest", ok: !isConflict && withinBudget, status: (!isConflict && withinBudget) ? "60 FPS, 0 NaN" : "Blocked" }
+        ];
+        renderStages(stages);
+
+        if (!isConflict && withinBudget) {
+          state.simSnap += 1;
+          const snapId = `snap-${String(state.simSnap).padStart(3, "0")}`;
+          state.simHistory.push({ snapId, genre, rev, estTokens });
+          saveState();
+          outEl.textContent = JSON.stringify({
+            status: "PROMOTED",
+            snapshot: snapId,
+            genre,
+            revision_class: rev === "param" ? "param_patch" : "local_module",
+            tokens_used: estTokens,
+            history_count: state.simHistory.length
+          }, null, 2);
+        } else {
+          outEl.textContent = JSON.stringify({
+            status: "REJECTED_BY_GATE",
+            reason: isConflict ? "64-player open world violates single-build arcade spec." : "Revision exceeds configured token budget.",
+            action: "Snapshot unchanged; no rollback required."
+          }, null, 2);
+        }
+      });
+
+      rbBtn.addEventListener("click", () => {
+        if (state.simHistory.length > 0) {
+          const popped = state.simHistory.pop();
+          state.simSnap = Math.max(0, state.simSnap - 1);
+          saveState();
+          outEl.textContent = `Rolled back ${popped.snapId}. Active snapshots: ${state.simHistory.length}`;
+        } else {
+          outEl.textContent = "Already at base snapshot (snap-000).";
+        }
+      });
+    }
+
+    function selectLesson(id) {
+      state.currentId = id;
+      saveState();
+      renderNav();
+      renderLesson();
+      document.getElementById("app").classList.remove("mobile-open");
+      document.getElementById("lessonContainer").focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Search
+    const searchInput = document.getElementById("searchInput");
+    const searchResults = document.getElementById("searchResults");
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) { searchResults.classList.remove("open"); return; }
+      const hits = [];
+      ALL_LESSONS.forEach(l => {
+        const text = l.sections.map(s => s.heading + " " + s.html.replace(/<[^>]+>/g, " ")).join(" ");
+        if (l.title.toLowerCase().includes(q) || text.toLowerCase().includes(q)) {
+          hits.push(l);
+        }
+      });
+      searchResults.innerHTML = hits.length
+        ? hits.map(h => `<div class="search-item" data-id="${h.id}"><strong>${h.title}</strong><div style="font-size:0.8rem;color:var(--ink-muted);">${h.moduleTitle}</div></div>`).join("")
+        : `<div style="padding:8px;color:var(--ink-muted);">No matching lessons.</div>`;
+      searchResults.classList.add("open");
+      searchResults.querySelectorAll(".search-item").forEach(item => {
+        item.addEventListener("click", () => {
+          searchResults.classList.remove("open");
+          searchInput.value = "";
+          selectLesson(item.dataset.id);
+        });
+      });
+    });
+
+    // Global controls
+    document.getElementById("toggleSidebarBtn").addEventListener("click", () => {
+      const app = document.getElementById("app");
+      if (window.innerWidth <= 820) app.classList.toggle("mobile-open");
+      else app.classList.toggle("sidebar-collapsed");
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    document.getElementById("bookmarkBtn").addEventListener("click", () => {
+      const id = state.currentId;
+      state.bookmarks = state.bookmarks.includes(id)
+        ? state.bookmarks.filter(x => x !== id)
+        : [...state.bookmarks, id];
+      saveState();
+      renderLesson();
+    });
+
+    document.getElementById("completeBtn").addEventListener("click", () => {
+      const id = state.currentId;
+      state.completed = state.completed.includes(id)
+        ? state.completed.filter(x => x !== id)
+        : [...state.completed, id];
+      saveState();
+      renderNav();
+      renderLesson();
+    });
+
+    document.getElementById("notesArea").addEventListener("input", (e) => {
+      state.notes[state.currentId] = e.target.value;
+      saveState();
+      document.getElementById("notesStatus").textContent = "Saved locally";
+    });
+
+    document.getElementById("resetProgressBtn").addEventListener("click", () => {
+      state = defaultState();
+      saveState();
+      applyTheme();
+      renderNav();
+      renderLesson();
+    });
+
+    // Hash deep link
+    const hashMatch = location.hash.match(/^#lesson=(.+)$/);
+    if (hashMatch && ALL_LESSONS.some(l => l.id === hashMatch[1])) {
+      state.currentId = hashMatch[1];
+    }
+
+    applyTheme();
+    renderNav();
+    renderLesson();
+  </script>
+</body>
+</html>

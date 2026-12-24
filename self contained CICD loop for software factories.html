@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated Self-Contained CI/CD Loops for Software Factories</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f7;
+      --text: #141c24;
+      --muted: #526071;
+      --border: #d6dee8;
+      --accent: #0f5c8a;
+      --accent-soft: #e4f1f9;
+      --ok: #157347;
+      --ok-soft: #e6f4ec;
+      --warn: #9a6700;
+      --warn-soft: #fff6df;
+      --err: #b42318;
+      --err-soft: #fdecea;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --sidebar-w: 300px;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d131a;
+      --surface: #151d27;
+      --surface-2: #1d2734;
+      --text: #e6edf5;
+      --muted: #9fb0c3;
+      --border: #2a3747;
+      --accent: #4da3db;
+      --accent-soft: #162b3c;
+      --ok: #3fb97a;
+      --ok-soft: #132c21;
+      --warn: #e3b341;
+      --warn-soft: #2e240d;
+      --err: #f87171;
+      --err-soft: #361818;
+      --code-bg: #090d12;
+      --code-text: #dbe5f0;
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    a { color: var(--accent); }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex: 0 0 var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 30;
+      transition: transform 0.2s ease, width 0.2s ease;
+    }
+    .sidebar.collapsed { width: 0; flex-basis: 0; overflow: hidden; border-right: none; }
+
+    .sidebar-head { padding: 16px; border-bottom: 1px solid var(--border); }
+    .brand { font-weight: 700; font-size: 0.98rem; letter-spacing: -0.01em; margin: 0 0 6px; }
+    .progress-wrap { margin-top: 10px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    .progress-bar { height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--ok); transition: width 0.25s ease; }
+
+    .search-box { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .search-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      font-size: 0.88rem;
+    }
+
+    .nav-scroll { padding: 10px 10px 24px; flex: 1; }
+    .nav-section-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .nav-section-btn:hover { background: var(--surface-2); }
+    .nav-list { list-style: none; margin: 2px 0 10px; padding: 0; }
+    .nav-list.hidden { display: none; }
+    .nav-item button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: none;
+      padding: 7px 10px 7px 18px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      text-align: left;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .nav-item button:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item button[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .status-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 1.5px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; flex-shrink: 0;
+    }
+    .status-dot.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+    .sidebar-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Main */
+    .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); border-radius: 8px;
+      padding: 6px 11px; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.success { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 24px; padding: 28px 24px 64px; max-width: 1180px; width: 100%; margin: 0 auto; }
+    article.lesson { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 32px; box-shadow: var(--shadow); }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
+    h1 { margin: 0 0 12px; font-size: 1.75rem; line-height: 1.25; letter-spacing: -0.02em; }
+    h2 { margin: 28px 0 10px; font-size: 1.28rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+
+    .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+    .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .callout.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 600; }
+
+    .code-wrap { position: relative; margin: 14px 0; }
+    pre { background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; margin: 0; }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 6px; padding: 3px 8px; font-size: 0.75rem; cursor: pointer;
+    }
+
+    details.disclosure { border: 1px solid var(--border); border-radius: 8px; margin: 14px 0; background: var(--bg); }
+    details.disclosure summary { padding: 10px 14px; cursor: pointer; font-weight: 600; }
+    details.disclosure > div { padding: 0 14px 14px; }
+
+    .lesson-footer { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    /* Right TOC */
+    .aside-toc { position: sticky; top: 68px; align-self: start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; font-size: 0.85rem; }
+    .aside-toc h3 { margin: 0 0 10px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .aside-toc ul { list-style: none; margin: 0; padding: 0; }
+    .aside-toc li { margin: 5px 0; }
+    .aside-toc a { text-decoration: none; color: var(--muted); }
+    .aside-toc a:hover { color: var(--accent); }
+
+    /* Lab & Quiz */
+    .lab-panel { border: 1px solid var(--border); background: var(--bg); border-radius: var(--radius); padding: 18px; margin: 16px 0; }
+    .lab-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .lab-control { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .lab-control label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    .lab-output { background: var(--code-bg); color: var(--code-text); padding: 14px; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.83rem; white-space: pre-wrap; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.err { background: var(--err-soft); color: var(--err); }
+
+    .quiz-q { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin: 14px 0; background: var(--bg); }
+    .quiz-q p { margin: 0 0 8px; font-weight: 600; }
+    .quiz-q label { display: block; padding: 5px 0; cursor: pointer; font-size: 0.92rem; }
+    .feedback { margin-top: 8px; padding: 10px 12px; border-radius: 7px; font-size: 0.88rem; display: none; }
+    .feedback.show { display: block; }
+
+    .notes-area { width: 100%; min-height: 110px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--bg); margin-top: 8px; }
+    .search-results { margin-top: 8px; font-size: 0.82rem; }
+    .search-results button { display: block; width: 100%; text-align: left; background: var(--surface-2); border: none; padding: 6px 8px; border-radius: 6px; margin-bottom: 4px; cursor: pointer; }
+
+    /* Mobile */
+    .mobile-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 25; }
+    @media (max-width: 980px) {
+      .content-grid { grid-template-columns: 1fr; }
+      .aside-toc { position: static; }
+      .sidebar { position: fixed; left: 0; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); width: var(--sidebar-w); flex-basis: var(--sidebar-w); }
+      .mobile-backdrop.open { display: block; }
+    }
+
+    @media print {
+      .sidebar, .topbar, .aside-toc, .lesson-footer, .copy-btn, .mobile-backdrop, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      article.lesson { border: none; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-backdrop" id="backdrop" aria-hidden="true"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Course Navigation">
+      <div class="sidebar-head">
+        <div class="brand">Software Factory CI/CD</div>
+        <div style="font-size:0.78rem;color:var(--muted);">Self-Contained Loop Course</div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span>Course Progress</span>
+            <span id="progressText">0 / 0</span>
+          </div>
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <label for="searchInput" class="sr-only" style="position:absolute;left:-9999px;">Search lessons</label>
+        <input id="searchInput" type="search" placeholder="Search lessons, terms, gates..." />
+        <div class="search-results" id="searchResults" aria-live="polite"></div>
+      </div>
+
+      <nav class="nav-scroll" id="navTree"></nav>
+
+      <div class="sidebar-foot">
+        <button class="btn" type="button" id="resetProgressBtn">Reset Progress</button>
+        <button class="btn" type="button" id="printBtn">Print View</button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn" type="button" id="toggleSidebarBtn" aria-expanded="true" aria-controls="sidebar">Menu</button>
+          <span id="topbarTitle" style="font-weight:600;font-size:0.92rem;">Course Overview</span>
+        </div>
+        <div class="topbar-right">
+          <button class="btn" type="button" id="prevBtn">Previous</button>
+          <button class="btn" type="button" id="nextBtn">Next</button>
+          <button class="btn" type="button" id="themeBtn" aria-label="Toggle color theme">Theme</button>
+        </div>
+      </header>
+
+      <div class="content-grid">
+        <main>
+          <article class="lesson" id="lessonView" tabindex="-1"></article>
+        </main>
+        <aside class="aside-toc" aria-label="On This Page">
+          <h3>On This Page</h3>
+          <ul id="tocList"></ul>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "sf_cicd_course_v1";
+
+    const COURSE = [
+      {
+        id: "overview",
+        title: "Course Overview & Brief",
+        lessons: [
+          {
+            id: "brief",
+            title: "Learning Destination & Scope",
+            duration: "10 min",
+            objectives: [
+              "Define the boundaries of an automated, self-contained CI/CD loop for a software factory.",
+              "Map concrete learning outcomes to verification gates and assessments.",
+              "Select a low-risk, production-bound pilot workflow instead of a sandbox-only rewrite."
+            ],
+            sections: [
+              {
+                heading: "Course Brief",
+                html: `
+                  <p>A <strong>software factory CI/CD loop</strong> turns source changes into signed, verifiable production releases and feeds runtime outcomes back into policy and remediation without relying on ad-hoc human handoffs. Self-contained means the build, attestation, reconciliation, and rollback mechanisms do not depend on mutable external network fetches or unverified operator laptops during execution.</p>
+                  <div class="callout">
+                    <strong>Assumptions &amp; Starting Point:</strong> Assumes familiarity with Git, containers, and basic service deployment. Excludes multi-region cloud billing optimization and full organization-wide Terraform migrations. Start with one repeatable service workflow that ships to production so incidents and rollbacks surface real signals.
+                  </div>
+                  <table>
+                    <thead>
+                      <tr><th>Outcome ID</th><th>Observable Competency</th><th>Verified In</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>LO-1</td><td>Design hermetic build boundaries with pinned inputs and zero egress during compilation.</td><td>Module 1 &amp; Lab</td></tr>
+                      <tr><td>LO-2</td><td>Implement SLSA-aligned provenance signing and enforced admission gates with dry-run rollout.</td><td>Module 2 &amp; Quiz</td></tr>
+                      <tr><td>LO-3</td><td>Contrast GitOps reconciliation with release safety and wire automated canary rollbacks.</td><td>Modules 3–4 &amp; Lab</td></tr>
+                      <tr><td>LO-4</td><td>Author evidence contracts, governed escape hatches, and post-incident feedback loops.</td><td>Module 5 &amp; Capstone</td></tr>
+                    </tbody>
+                  </table>
+                `
+              },
+              {
+                heading: "End-to-End Closed Loop Architecture",
+                html: `
+                  <p>Notice that deployment is not the end of the loop: telemetry and rollback verdicts must update release state and feed back into policy rules.</p>
+                  <svg viewBox="0 0 820 190" width="100%" role="img" aria-label="Closed-loop software factory diagram showing Source, Hermetic Build, Attestation, GitOps Sync, Canary Gate, and Feedback">
+                    <rect x="0" y="0" width="820" height="190" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.15"/>
+                    <g font-family="system-ui,sans-serif" font-size="12" text-anchor="middle">
+                      <rect x="18" y="34" width="122" height="58" rx="8" fill="#0f5c8a" fill-opacity="0.14" stroke="#0f5c8a"/>
+                      <text x="79" y="59" font-weight="700" fill="currentColor">1. Source &amp; Policy</text>
+                      <text x="79" y="77" fill="currentColor">Pinned lockfiles</text>
+
+                      <rect x="166" y="34" width="132" height="58" rx="8" fill="#0f5c8a" fill-opacity="0.14" stroke="#0f5c8a"/>
+                      <text x="232" y="59" font-weight="700" fill="currentColor">2. Hermetic Build</text>
+                      <text x="232" y="77" fill="currentColor">Zero-egress runner</text>
+
+                      <rect x="324" y="34" width="138" height="58" rx="8" fill="#157347" fill-opacity="0.14" stroke="#157347"/>
+                      <text x="393" y="59" font-weight="700" fill="currentColor">3. Sign &amp; Attest</text>
+                      <text x="393" y="77" fill="currentColor">Provenance + SBOM</text>
+
+                      <rect x="488" y="34" width="138" height="58" rx="8" fill="#0f5c8a" fill-opacity="0.14" stroke="#0f5c8a"/>
+                      <text x="557" y="59" font-weight="700" fill="currentColor">4. GitOps Reconcile</text>
+                      <text x="557" y="77" fill="currentColor">Digest-pinned state</text>
+
+                      <rect x="652" y="34" width="150" height="58" rx="8" fill="#9a6700" fill-opacity="0.16" stroke="#9a6700"/>
+                      <text x="727" y="59" font-weight="700" fill="currentColor">5. Canary &amp; Revert</text>
+                      <text x="727" y="77" fill="currentColor">SLO gate + rollback</text>
+
+                      <line x1="140" y1="63" x2="166" y2="63" stroke="currentColor" stroke-width="2"/>
+                      <line x1="298" y1="63" x2="324" y2="63" stroke="currentColor" stroke-width="2"/>
+                      <line x1="462" y1="63" x2="488" y2="63" stroke="currentColor" stroke-width="2"/>
+                      <line x1="626" y1="63" x2="652" y2="63" stroke="currentColor" stroke-width="2"/>
+
+                      <path d="M 727 92 L 727 148 L 79 148 L 79 92" fill="none" stroke="#b42318" stroke-width="2" stroke-dasharray="5 4"/>
+                      <text x="403" y="140" fill="currentColor" font-weight="600">Feedback Loop: Incidents, drift alerts, and evidence diffs feed policy &amp; tests</text>
+                    </g>
+                  </svg>
+                `
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "m1",
+        title: "Module 1: Hermetic & Reproducible Builds",
+        lessons: [
+          {
+            id: "hermetic-foundations",
+            title: "1.1 Zero-Egress Builds & Declared Inputs",
+            duration: "18 min",
+            objectives: [
+              "Explain why network access during compilation undermines build integrity.",
+              "Separate dependency resolution from hermetic build execution.",
+              "Eliminate common sources of non-determinism."
+            ],
+            sections: [
+              {
+                heading: "What Hermetic Builds Are and Why They Matter",
+                html: `
+                  <p>A <strong>hermetic build</strong> executes inside an isolated environment with no outbound internet access, consuming only explicitly declared, content-addressed inputs. Traditional pipelines often allow package managers, shell scripts, or base images to fetch mutable resources mid-build, creating silent drift and supply-chain tampering windows.</p>
+                  <p><strong>How it works in practice:</strong> Stage dependencies through an internal registry mirror or content-addressable cache with committed lockfiles first. Then run the compiler inside an ephemeral runner whose security group or network namespace denies egress.</p>
+                  <div class="code-wrap">
+                    <button class="copy-btn" type="button" data-copy="hermetic-cfg">Copy</button>
+                    <pre id="hermetic-cfg"># Example build contract rules (conceptual CI policy)
+build_isolation:
+  ephemeral_runner: true
+  network_egress: deny_all
+  inputs_required:
+    - commit_sha
+    - committed_lockfiles
+    - pinned_base_digest
+  forbidden_in_build:
+    - "apt-get update"
+    - "curl | sh"
+    - mutable_tags: ["latest"]</pre>
+                  </div>
+                  <details class="disclosure">
+                    <summary>Tradeoffs &amp; Common Migration Surprises</summary>
+                    <div><p>Hermetic builds frequently break test suites that call live external APIs or scripts that pull snippets from gists. Move integration tests to isolated post-build verification stages and convert external fixtures into pinned snapshots.</p></div>
+                  </details>
+                `
+              }
+            ]
+          },
+          {
+            id: "reproducibility",
+            title: "1.2 Determinism & Artifact Digests",
+            duration: "14 min",
+            objectives: [
+              "Identify timestamps, ordering, and environment leaks that break reproducibility.",
+              "Pin deployments by immutable digest rather than mutable tags."
+            ],
+            sections: [
+              {
+                heading: "Eliminating Non-Determinism",
+                html: `
+                  <p>Reproducibility means identical inputs produce bit-for-bit equivalent artifacts across runs. Normalize file timestamps, sort archive entries, strip host paths, and reference container images by cryptographic digest so a registry overwrite cannot silently swap binaries.</p>
+                `
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "m2",
+        title: "Module 2: Provenance & Enforced Gates",
+        lessons: [
+          {
+            id: "slsa-attestations",
+            title: "2.1 SBOMs, SLSA Provenance & OIDC Signing",
+            duration: "20 min",
+            objectives: [
+              "Distinguish an SBOM (component inventory) from build provenance (how and where an artifact was built).",
+              "Scope short-lived OIDC credentials per pipeline stage."
+            ],
+            sections: [
+              {
+                heading: "Why Signing Without Verification Fails",
+                html: `
+                  <p>An SBOM lists what is inside a package, whereas SLSA build provenance records the source commit, builder identity, and inputs in a signed attestation. Signing alone is only metadata unless a downstream admission controller verifies the signature and builder identity before execution.</p>
+                  <p>Use short-lived OIDC identities scoped to individual stages rather than static long-lived secrets, and keep policy rules in versioned pipeline configuration rather than wiki prose.</p>
+                `
+              }
+            ]
+          },
+          {
+            id: "staged-enforcement",
+            title: "2.2 Observation, Dry-Run & Escape Hatches",
+            duration: "16 min",
+            objectives: [
+              "Roll out admission enforcement safely using audit and dry-run phases.",
+              "Design a two-approver, audited break-glass escape hatch."
+            ],
+            sections: [
+              {
+                heading: "Phased Rollout Without 3 AM Bypassing",
+                html: `
+                  <p>Emit attestations first without blocking deploys, then run admission webhooks in dry-run/audit mode to uncover legacy artifacts built outside the factory. Enforce namespace by namespace—platform first, then non-production, then production by ascending traffic.</p>
+                  <div class="callout warn">
+                    <strong>Escape Hatch Rule:</strong> If teams have no auditable bypass during a severe outage, someone will eventually disable the gate globally. Require explicit logging and a second approver.
+                  </div>
+                `
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "m3",
+        title: "Module 3: Closed-Loop GitOps Reconciliation",
+        lessons: [
+          {
+            id: "gitops-safety",
+            title: "3.1 Reconciliation Is Not Release Safety",
+            duration: "15 min",
+            objectives: [
+              "Explain why declarative drift reconciliation alone can amplify bad merges.",
+              "Separate desired-state sync from progressive health verification."
+            ],
+            sections: [
+              {
+                heading: "Closing the State Gap",
+                html: `
+                  <p>GitOps controllers continuously pull declarative manifests and reconcile cluster state to match Git. That prevents manual drift, but if a faulty digest or bad config merges, reconciliation faithfully propagates the outage across every target.</p>
+                `
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "m4",
+        title: "Module 4: Progressive Delivery & Rollback",
+        lessons: [
+          {
+            id: "canary-gates",
+            title: "4.1 Canary Analysis & Automated Revert",
+            duration: "18 min",
+            objectives: [
+              "Define automated rollback triggers using error rates and latency SLOs.",
+              "Verify that failed canaries shift traffic back and scale down cleanly."
+            ],
+            sections: [
+              {
+                heading: "Automated Rollback Mechanics",
+                html: `
+                  <p>Route a small fraction of traffic to the new revision while evaluating service-level indicators (HTTP 5xx rate, p99 latency, saturation). When thresholds breach, pause promotion, revert traffic to the last known-good revision, and record the failure event for the feedback loop.</p>
+                `
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "m5",
+        title: "Module 5: Governance, Lab & Assessment",
+        lessons: [
+          {
+            id: "loop-simulator",
+            title: "5.1 Interactive Loop Simulator (Simulated)",
+            duration: "20 min",
+            objectives: [
+              "Test how hermetic builds, provenance signing, admission mode, and canary thresholds interact.",
+              "Diagnose blocked or unsafe releases in a simulated factory."
+            ],
+            sections: [
+              {
+                heading: "Simulated CI/CD Loop Lab",
+                html: `
+                  <p class="callout warn"><strong>Simulation Disclosure:</strong> This lab models CI/CD gate logic locally in your browser for learning. It does not execute real builds, verify cryptographic keys, or deploy to infrastructure.</p>
+                  <div class="lab-panel">
+                    <div class="lab-controls">
+                      <div class="lab-control"><label><input type="checkbox" id="optHermetic" checked /> Hermetic zero-egress build</label></div>
+                      <div class="lab-control"><label><input type="checkbox" id="optSigned" checked /> Signed SLSA provenance</label></div>
+                      <div class="lab-control">
+                        <label for="optGate">Admission gate mode</label>
+                        <select id="optGate" style="width:100%;margin-top:6px;padding:6px;border-radius:6px;border:1px solid var(--border);background:var(--bg);">
+                          <option value="enforce" selected>Enforce (block invalid)</option>
+                          <option value="dry-run">Dry-run (audit only)</option>
+                          <option value="off">Disabled</option>
+                        </select>
+                      </div>
+                      <div class="lab-control">
+                        <label for="optError">Canary 5xx error rate (%)</label>
+                        <input id="optError" type="number" min="0" max="50" step="0.5" value="0.2" style="width:100%;margin-top:6px;padding:6px;border-radius:6px;border:1px solid var(--border);background:var(--bg);" />
+                      </div>
+                    </div>
+                    <button class="btn primary" type="button" id="runSimBtn">Run Simulated Loop</button>
+                    <div class="lab-output" id="simOutput" style="margin-top:12px;">Click "Run Simulated Loop" to inspect stage verdicts.</div>
+                  </div>
+                `
+              }
+            ]
+          },
+          {
+            id: "exercises-capstone",
+            title: "5.2 Evidence Contract Exercise & Capstone",
+            duration: "25 min",
+            objectives: [
+              "Draft an evidence contract mapping checks, owners, and timing.",
+              "Evaluate a capstone rollout plan against factory acceptance criteria."
+            ],
+            sections: [
+              {
+                heading: "Transfer Exercise: Evidence Contract",
+                html: `
+                  <p><strong>Goal:</strong> Define minimum automated evidence for a PR-to-production service workflow, naming one accountable owner per stage (never a generic alias).</p>
+                  <details class="disclosure">
+                    <summary>Hint</summary>
+                    <div>Include unit/integration tests, secrets checks, reachable dependency analysis, signed provenance, and post-deploy SLO verification.</div>
+                  </details>
+                  <details class="disclosure">
+                    <summary>Worked Reference Solution</summary>
+                    <div>
+                      <ul>
+                        <li><strong>Tests &amp; lint:</strong> Service tech lead — every push &amp; pre-merge.</li>
+                        <li><strong>Secrets &amp; SAST triage:</strong> AppSec assignee — pre-commit &amp; PR gate.</li>
+                        <li><strong>Hermetic build &amp; signing:</strong> Platform engineer — build &amp; admission verify.</li>
+                        <li><strong>Canary SLO gate:</strong> On-call SRE — automated rollback on &gt;1% 5xx for 5m.</li>
+                      </ul>
+                    </div>
+                  </details>
+                `
+              },
+              {
+                heading: "Capstone Brief",
+                html: `
+                  <p><strong>Scenario:</strong> Take a single microservice from manual releases to a self-contained loop. Milestones: (1) lockfiles + mirror, (2) hermetic runner, (3) provenance + dry-run webhook, (4) namespace enforcement, (5) canary rollback + incident feedback note.</p>
+                `
+              }
+            ]
+          },
+          {
+            id: "assessment",
+            title: "5.3 Final Assessment",
+            duration: "15 min",
+            objectives: [
+              "Verify mastery across LO-1 through LO-4 with scored scenario questions."
+            ],
+            sections: [
+              {
+                heading: "Knowledge Check",
+                html: `
+                  <div class="quiz-q" data-answer="b">
+                    <p>1. What is the primary security gap when a pipeline signs artifacts but has no admission verifier?</p>
+                    <label><input type="radio" name="q1" value="a" /> SBOMs become invalid after 24 hours.</label>
+                    <label><input type="radio" name="q1" value="b" /> Unsigned or tampered artifacts can still run in production because trust is never enforced.</label>
+                    <label><input type="radio" name="q1" value="c" /> GitOps controllers refuse to pull container digests.</label>
+                    <div class="feedback" id="fb-q1"></div>
+                  </div>
+                  <div class="quiz-q" data-answer="c">
+                    <p>2. Why should teams start factory adoption with one repeatable production workflow?</p>
+                    <label><input type="radio" name="q2" value="a" /> Sandbox repos cannot run automated tests.</label>
+                    <label><input type="radio" name="q2" value="b" /> It eliminates the need for ownership or rollback rules.</label>
+                    <label><input type="radio" name="q2" value="c" /> It surfaces real incidents, rollbacks, and dependency churn within a measurable window.</label>
+                    <div class="feedback" id="fb-q2"></div>
+                  </div>
+                  <div class="quiz-q" data-answer="a">
+                    <p>3. A bad config merges into GitOps and reconciles everywhere in two minutes. What was missing?</p>
+                    <label><input type="radio" name="q3" value="a" /> Progressive verification and automated rollback gates tied to service health.</label>
+                    <label><input type="radio" name="q3" value="b" /> A longer Git commit message.</label>
+                    <label><input type="radio" name="q3" value="c" /> Disabling immutable image digests.</label>
+                    <div class="feedback" id="fb-q3"></div>
+                  </div>
+                  <button class="btn primary" type="button" id="gradeQuizBtn">Score Assessment</button>
+                  <div id="quizSummary" style="margin-top:12px;font-weight:600;"></div>
+                `
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "ref",
+        title: "Reference Library & Notes",
+        lessons: [
+          {
+            id: "glossary-notes",
+            title: "Glossary, Cheat Sheet & Learner Notes",
+            duration: "10 min",
+            objectives: [
+              "Review core terms and record local study notes."
+            ],
+            sections: [
+              {
+                heading: "Glossary",
+                html: `
+                  <table>
+                    <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+                    <tbody>
+                      <tr><td>Hermetic Build</td><td>Compilation isolated from external network access with explicitly declared inputs.</td></tr>
+                      <tr><td>Provenance</td><td>Signed attestation recording source commit, builder, and inputs used to produce an artifact.</td></tr>
+                      <tr><td>Reconciliation</td><td>Continuous alignment of live environment state to declarative desired state.</td></tr>
+                      <tr><td>Canary Gate</td><td>Automated health check that promotes or rolls back a partial traffic release.</td></tr>
+                    </tbody>
+                  </table>
+                `
+              },
+              {
+                heading: "Local Learner Notes",
+                html: `
+                  <p style="font-size:0.88rem;color:var(--muted);">Saved locally in this browser only (<code>localStorage</code>).</p>
+                  <label for="learnerNotes" style="font-weight:600;">Notes for your pilot service</label>
+                  <textarea id="learnerNotes" class="notes-area" placeholder="Record owners, dry-run findings, or rollback thresholds..."></textarea>
+                `
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const FLAT_LESSONS = [];
+    COURSE.forEach((mod, mIdx) => {
+      mod.lessons.forEach((les, lIdx) => {
+        FLAT_LESSONS.push({ ...les, modId: mod.id, modTitle: mod.title, index: FLAT_LESSONS.length, mIdx, lIdx });
+      });
+    });
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { completed: {}, notes: "", theme: "light", activeId: FLAT_LESSONS[0].id };
+    }
+
+    const state = loadState();
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme || "light");
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("navTree");
+      nav.innerHTML = "";
+      COURSE.forEach((mod) => {
+        const secBtn = document.createElement("button");
+        secBtn.type = "button";
+        secBtn.className = "nav-section-btn";
+        secBtn.setAttribute("aria-expanded", "true");
+        secBtn.innerHTML = `<span>${mod.title}</span><span>▾</span>`;
+
+        const ul = document.createElement("ul");
+        ul.className = "nav-list";
+
+        secBtn.addEventListener("click", () => {
+          const isHidden = ul.classList.toggle("hidden");
+          secBtn.setAttribute("aria-expanded", String(!isHidden));
+        });
+
+        mod.lessons.forEach((les) => {
+          const li = document.createElement("li");
+          li.className = "nav-item";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          if (les.id === state.activeId) btn.setAttribute("aria-current", "page");
+          const done = Boolean(state.completed[les.id]);
+          btn.innerHTML = `<span class="status-dot ${done ? "done" : ""}" aria-hidden="true">${done ? "✓" : ""}</span><span>${les.title}</span>`;
+          btn.addEventListener("click", () => selectLesson(les.id));
+          li.appendChild(btn);
+          ul.appendChild(li);
+        });
+
+        nav.appendChild(secBtn);
+        nav.appendChild(ul);
+      });
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const total = FLAT_LESSONS.length;
+      const doneCount = FLAT_LESSONS.filter((l) => state.completed[l.id]).length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+      document.getElementById("progressText").textContent = `${doneCount} / ${total} (${pct}%)`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+      document.getElementById("progressBar").setAttribute("aria-valuenow", String(pct));
+    }
+
+    function renderLesson(id) {
+      const lesson = FLAT_LESSONS.find((l) => l.id === id) || FLAT_LESSONS[0];
+      state.activeId = lesson.id;
+      saveState();
+      location.hash = `#${lesson.id}`;
+
+      document.getElementById("topbarTitle").textContent = lesson.title;
+      const view = document.getElementById("lessonView");
+      const done = Boolean(state.completed[lesson.id]);
+
+      let sectionsHtml = "";
+      lesson.sections.forEach((sec, idx) => {
+        const anchor = `sec-${idx}`;
+        sectionsHtml += `<h2 id="${anchor}">${sec.heading}</h2>${sec.html}`;
+      });
+
+      const prevLesson = FLAT_LESSONS[lesson.index - 1];
+      const nextLesson = FLAT_LESSONS[lesson.index + 1];
+
+      view.innerHTML = `
+        <div class="breadcrumb">${lesson.modTitle} · ${lesson.duration}</div>
+        <h1>${lesson.title}</h1>
+        <div class="callout ok">
+          <strong>Learning Objectives</strong>
+          <ul style="margin:6px 0 0;padding-left:20px;">${lesson.objectives.map((o) => `<li>${o}</li>`).join("")}</ul>
+        </div>
+        ${sectionsHtml}
+        <div class="lesson-footer">
+          <button class="btn ${done ? "success" : "primary"}" type="button" id="toggleCompleteBtn">
+            ${done ? "Completed ✓ (Mark Incomplete)" : "Mark Lesson Complete"}
+          </button>
+          <div style="display:flex;gap:8px;">
+            ${prevLesson ? `<button class="btn" type="button" id="footPrev">← ${prevLesson.title}</button>` : ""}
+            ${nextLesson ? `<button class="btn primary" type="button" id="footNext">${nextLesson.title} →</button>` : ""}
+          </div>
+        </div>
+      `;
+
+      // TOC
+      const toc = document.getElementById("tocList");
+      toc.innerHTML = lesson.sections
+        .map((s, i) => `<li><a href="#sec-${i}">${s.heading}</a></li>`)
+        .join("");
+
+      // Bindings
+      document.getElementById("toggleCompleteBtn").addEventListener("click", () => {
+        if (state.completed[lesson.id]) delete state.completed[lesson.id];
+        else state.completed[lesson.id] = true;
+        saveState();
+        renderNav();
+        renderLesson(lesson.id);
+      });
+
+      const fp = document.getElementById("footPrev");
+      if (fp && prevLesson) fp.addEventListener("click", () => selectLesson(prevLesson.id));
+      const fn = document.getElementById("footNext");
+      if (fn && nextLesson) fn.addEventListener("click", () => selectLesson(nextLesson.id));
+
+      view.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = document.getElementById(btn.dataset.copy);
+          if (!target) return;
+          navigator.clipboard?.writeText(target.textContent).catch(() => {});
+          btn.textContent = "Copied";
+          setTimeout(() => (btn.textContent = "Copy"), 1200);
+        });
+      });
+
+      const runSim = document.getElementById("runSimBtn");
+      if (runSim) runSim.addEventListener("click", runSimulation);
+
+      const gradeBtn = document.getElementById("gradeQuizBtn");
+      if (gradeBtn) gradeBtn.addEventListener("click", gradeQuiz);
+
+      const notesEl = document.getElementById("learnerNotes");
+      if (notesEl) {
+        notesEl.value = state.notes || "";
+        notesEl.addEventListener("input", () => {
+          state.notes = notesEl.value;
+          saveState();
+        });
+      }
+
+      document.getElementById("prevBtn").disabled = lesson.index === 0;
+      document.getElementById("nextBtn").disabled = lesson.index === FLAT_LESSONS.length - 1;
+      renderNav();
+      closeMobileSidebar();
+      view.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function runSimulation() {
+      const hermetic = document.getElementById("optHermetic").checked;
+      const signed = document.getElementById("optSigned").checked;
+      const gate = document.getElementById("optGate").value;
+      const errRate = parseFloat(document.getElementById("optError").value || "0");
+
+      const lines = [];
+      lines.push(`[BUILD] hermetic=${hermetic} | provenance_signed=${signed}`);
+      if (!hermetic || !signed) {
+        if (gate === "enforce") {
+          lines.push(`[GATE:ENFORCE] BLOCKED — missing ${!hermetic ? "hermetic isolation" : ""} ${!signed ? "provenance signature" : ""}`.trim());
+          document.getElementById("simOutput").textContent = lines.join("\n");
+          return;
+        } else if (gate === "dry-run") {
+          lines.push(`[GATE:DRY-RUN] AUDIT WARNING — would block in enforce mode; proceeding for observation.`);
+        } else {
+          lines.push(`[GATE:OFF] ALLOWED UNVERIFIED — high supply-chain risk.`);
+        }
+      } else {
+        lines.push(`[GATE:${gate.toUpperCase()}] PASSED — attestation verified.`);
+      }
+
+      lines.push(`[GITOPS] Reconciled target digest to cluster state.`);
+      if (errRate > 1.0) {
+        lines.push(`[CANARY] 5xx rate ${errRate}% exceeded 1.0% SLO -> AUTO-ROLLBACK triggered; traffic reverted to last-known-good.`);
+      } else {
+        lines.push(`[CANARY] 5xx rate ${errRate}% healthy -> Promoted to 100% and recorded evidence.`);
+      }
+      document.getElementById("simOutput").textContent = lines.join("\n");
+    }
+
+    function gradeQuiz() {
+      const qs = document.querySelectorAll(".quiz-q");
+      let correct = 0;
+      qs.forEach((q, idx) => {
+        const expected = q.dataset.answer;
+        const selected = q.querySelector("input:checked");
+        const fb = document.getElementById(`fb-q${idx + 1}`);
+        fb.className = "feedback show";
+        if (selected && selected.value === expected) {
+          correct++;
+          fb.style.background = "var(--ok-soft)";
+          fb.style.color = "var(--ok)";
+          fb.textContent = "Correct.";
+        } else {
+          fb.style.background = "var(--err-soft)";
+          fb.style.color = "var(--err)";
+          fb.textContent = `Incorrect. Expected option (${expected}). Review the corresponding module gate.`;
+        }
+      });
+      document.getElementById("quizSummary").textContent = `Score: ${correct} / ${qs.length}`;
+    }
+
+    function selectLesson(id) {
+      renderLesson(id);
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("backdrop").classList.remove("open");
+    }
+
+    // Search
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const box = document.getElementById("searchResults");
+      box.innerHTML = "";
+      if (!q) return;
+      const matches = FLAT_LESSONS.filter((l) => {
+        const text = (l.title + " " + l.sections.map((s) => s.heading + " " + s.html).join(" ")).toLowerCase();
+        return text.includes(q);
+      });
+      if (!matches.length) {
+        box.textContent = "No matching lessons.";
+        return;
+      }
+      matches.slice(0, 6).forEach((m) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = m.title;
+        b.addEventListener("click", () => selectLesson(m.id));
+        box.appendChild(b);
+      });
+    });
+
+    document.getElementById("toggleSidebarBtn").addEventListener("click", () => {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("backdrop");
+      if (window.innerWidth <= 980) {
+        const open = sb.classList.toggle("open");
+        bd.classList.toggle("open", open);
+      } else {
+        const collapsed = sb.classList.toggle("collapsed");
+        document.getElementById("toggleSidebarBtn").setAttribute("aria-expanded", String(!collapsed));
+      }
+    });
+    document.getElementById("backdrop").addEventListener("click", closeMobileSidebar);
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      const cur = FLAT_LESSONS.find((l) => l.id === state.activeId);
+      if (cur && cur.index > 0) selectLesson(FLAT_LESSONS[cur.index - 1].id);
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      const cur = FLAT_LESSONS.find((l) => l.id === state.activeId);
+      if (cur && cur.index < FLAT_LESSONS.length - 1) selectLesson(FLAT_LESSONS[cur.index + 1].id);
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById("resetProgressBtn").addEventListener("click", () => {
+      state.completed = {};
+      saveState();
+      renderNav();
+      renderLesson(state.activeId);
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    window.addEventListener("hashchange", () => {
+      const hashId = location.hash.replace(/^#/, "");
+      if (hashId && FLAT_LESSONS.some((l) => l.id === hashId)) renderLesson(hashId);
+    });
+
+    applyTheme();
+    const initialHash = location.hash.replace(/^#/, "");
+    const startId = FLAT_LESSONS.some((l) => l.id === initialHash) ? initialHash : state.activeId;
+    renderLesson(startId);
+  </script>
+</body>
+</html>

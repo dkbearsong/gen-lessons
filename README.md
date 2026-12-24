@@ -13,3 +13,10 @@ and AI Engineers
 - **(simple) Local Diffusion Mastery - ComfyUI - Draw Things - Linux Pipelines** - simplified version of the Local Diffusion mastery course that forgoes the technical explanation of what is happening under the hood for focusing on explanations on how the settings specifically affect the image, performance, etc.
 image to image and image to vid, ComyUI, Draw Things, and setting up in Linux as well
 - **Pytorch End to End** - Lessons on PyTorch for Automation and AI Engineers
+- **Self contained CICD loop for software factories** - Lessons on how to build a self contained AI software factory that handles CI/CD development
+- **AI video game software factory** - Lessons for a video game focused software factory
+
+## Additional files
+
+### Skills
+- **build-lessons-single** - Skill for building the self contained lessons, including multiple flags for deciding exactly how verbose or simplified to make it, or 
